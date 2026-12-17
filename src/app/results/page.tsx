@@ -164,13 +164,33 @@ export default function ResultsPage() {
             </section>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
             <Button asChild variant="outline" size="lg" className="w-full h-14 text-base">
               <Link href="/">
                 <Home className="mr-2 h-5 w-5" />
                 Volver al Menú
               </Link>
             </Button>
+            {results.wrongAnswers > 0 && (
+              <Button
+                size="lg"
+                className="w-full h-14 text-base bg-secondary hover:bg-secondary/80 text-secondary-foreground"
+                onClick={() => {
+                  const wrongQuestionIds = results.questions
+                    .map((q, i) => ({ q, i }))
+                    .filter(({ q, i }) => {
+                      const userAnswer = results.userAnswers[i] ?? null;
+                      return userAnswer === null || userAnswer !== q.correctAnswer;
+                    })
+                    .map(({ q }) => q.id);
+                  sessionStorage.setItem('retry_wrong_ids', JSON.stringify(wrongQuestionIds));
+                  router.push(`/quiz?category=${encodeURIComponent(results.category)}&mode=${encodeURIComponent(results.mode)}&retryWrong=true`);
+                }}
+              >
+                <Repeat className="mr-2 h-5 w-5" />
+                Reintentar Falladas
+              </Button>
+            )}
             <Button asChild size="lg" className="w-full h-14 text-base bg-accent hover:bg-accent/90 text-accent-foreground">
               <Link href={`/quiz?category=${encodeURIComponent(results.category)}&mode=${encodeURIComponent(results.mode)}`}>
                 <Repeat className="mr-2 h-5 w-5" />

@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Brain, Clapperboard, FlaskConical, Globe, Music, Shuffle, Target, InfinityIcon, Ghost, Github, Swords, Loader, PlusCircle, LogIn, Utensils } from 'lucide-react';
+import { Brain, Clapperboard, FlaskConical, Globe, Music, Shuffle, Target, InfinityIcon, Ghost, Github, Swords, Loader, PlusCircle, LogIn, Utensils, Star, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -15,7 +15,7 @@ import { FirebaseError } from 'firebase/app';
 import { serverTimestamp, doc, runTransaction } from 'firebase/firestore';
 import { signInAnonymously } from 'firebase/auth';
 import { reportAuthError } from '@/firebase/auth-error';
-import { normalizeRoomCode } from '@/lib/quiz';
+import { normalizeRoomCode, getHighScoreKey } from '@/lib/quiz';
 import { useRouter } from 'next/navigation';
 
 const categories = [
@@ -71,12 +71,27 @@ export default function Home() {
   const [roomId, setRoomId] = useState('');
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
   const [isJoiningRoom, setIsJoiningRoom] = useState(false);
+  const [highScores, setHighScores] = useState<Record<string, number>>({});
 
   const { toast } = useToast();
   const { firestore, auth, user, isReady, isUserLoading, userError } = useFirebase();
   const router = useRouter();
 
   const [isRetryingAuth, setIsRetryingAuth] = useState(false);
+
+  useEffect(() => {
+    const scores: Record<string, number> = {};
+    for (const cat of ['Mix', 'CulturaGeneral', 'CienciaTech', 'Musica', 'CineTV', 'Adivinanzas', 'Terror', 'Cocina'] as const) {
+      for (const mode of ['fixed', 'survival'] as const) {
+        const key = getHighScoreKey(cat, mode);
+        const raw = localStorage.getItem(key);
+        if (raw) scores[key] = parseInt(raw, 10) || 0;
+      }
+    }
+    setHighScores(scores);
+  }, []);
+
+  const getHighScore = (cat: Category, mode: GameMode) => highScores[getHighScoreKey(cat, mode)] ?? 0;
 
   const handleRetryAuth = async () => {
     if (!auth || isRetryingAuth) return;
@@ -224,24 +239,34 @@ export default function Home() {
                 <div>
                   <h3 className="mb-3 text-base font-semibold text-center text-foreground/80">Modo de Juego</h3>
                   <div className="grid grid-cols-3 gap-3">
-                    {gameModes.map((mode) => (
-                      <button
-                        type="button"
-                        key={mode.id}
-                        onClick={() => setSelectedMode(mode.id)}
-                        aria-pressed={selectedMode === mode.id}
-                        className={cn(
-                          'flex flex-col items-center justify-center gap-2 rounded-lg border p-3 text-sm sm:text-base font-medium transition-all duration-200 aspect-square',
-                          'hover:shadow-md hover:scale-105 hover:border-primary',
-                          selectedMode === mode.id
-                            ? 'bg-primary text-primary-foreground border-primary shadow-lg scale-105'
-                            : 'bg-card/50'
-                        )}
-                      >
-                        <mode.icon className="h-6 w-6" />
-                        <span className="text-xs text-center">{mode.name}</span>
-                      </button>
-                    ))}
+                    {gameModes.map((mode) => {
+                      const isSelected = selectedMode === mode.id;
+                      const record = getHighScore(selectedCategory, mode.id as GameMode);
+                      return (
+                        <button
+                          type="button"
+                          key={mode.id}
+                          onClick={() => setSelectedMode(mode.id)}
+                          aria-pressed={isSelected}
+                          className={cn(
+                            'flex flex-col items-center justify-center gap-2 rounded-lg border p-3 text-sm sm:text-base font-medium transition-all duration-200 aspect-square',
+                            'hover:shadow-md hover:scale-105 hover:border-primary',
+                            selectedMode === mode.id
+                              ? 'bg-primary text-primary-foreground border-primary shadow-lg scale-105'
+                              : 'bg-card/50'
+                          )}
+                        >
+                          <mode.icon className="h-6 w-6" />
+                          <span className="text-xs text-center">{mode.name}</span>
+                          {record > 0 && (
+                            <div className="flex items-center justify-center gap-1 mt-1">
+                              <Trophy className="h-3 w-3 fill-yellow-500" />
+                              <span className="text-[10px] font-semibold">{record}</span>
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -265,6 +290,7 @@ export default function Home() {
                       <div className="grid grid-cols-4 gap-2 sm:grid-cols-4">
                         {categories.map((category) => {
                           const isSelected = selectedCategory === category.id;
+                          const record = getHighScore(category.id, selectedMode as GameMode);
                           const selectedClasses = 'selectedClassName' in category && category.selectedClassName
                             ? category.selectedClassName
                             : 'bg-primary text-primary-foreground border-primary';
@@ -286,6 +312,12 @@ export default function Home() {
                             >
                               <category.icon className="h-5 w-5 sm:h-6 sm:w-6" />
                               <span className='text-center'>{category.name}</span>
+                              {record > 0 && (
+                                <div className="flex items-center justify-center gap-1 mt-1">
+                                  <Trophy className="h-3 w-3 fill-yellow-500" />
+                                  <span className="text-[10px] font-semibold">{record}</span>
+                                </div>
+                              )}
                             </button>
                           )
                         })}
@@ -325,6 +357,7 @@ export default function Home() {
                     <div className="grid grid-cols-4 gap-2 sm:grid-cols-4">
                       {categories.map((category) => {
                         const isSelected = selectedCategory === category.id;
+                        const record = getHighScore(category.id, selectedMode as GameMode);
                         const selectedClasses = 'selectedClassName' in category && category.selectedClassName
                           ? category.selectedClassName
                           : 'bg-primary text-primary-foreground border-primary';
@@ -345,6 +378,12 @@ export default function Home() {
                           >
                             <category.icon className="h-5 w-5 sm:h-6 sm:w-6" />
                             <span className='text-center'>{category.name}</span>
+                            {record > 0 && (
+                              <div className="flex items-center justify-center gap-1 mt-1">
+                                <Trophy className="h-3 w-3 fill-yellow-500" />
+                                <span className="text-[10px] font-semibold">{record}</span>
+                              </div>
+                            )}
                           </button>
                         )
                       })}

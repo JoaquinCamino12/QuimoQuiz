@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { CheckCircle, Flame, Heart, HelpCircle, Star, Target, XCircle, InfinityIcon, Home, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useFirestore } from '@/firebase';
 import type { Category, QuizQuestion, QuizResults } from '@/lib/definitions';
 import { getHighScoreKey, parseCategory, parsePlayMode, type PlayMode } from '@/lib/quiz';
@@ -14,6 +15,56 @@ import { cn } from '@/lib/utils';
 import Logo from '@/components/Logo';
 import { motion, AnimatePresence } from 'framer-motion';
 import { soundManager } from '@/lib/sounds';
+
+const TIMER_SIZE = 64;
+const TIMER_STROKE = 8;
+
+/** Círculo de cuenta regresiva SVG. Se vacía al pasar el tiempo. */
+function TimerCircle({ timeLeft, totalTime }: { timeLeft: number; totalTime: number }) {
+  const circumference = 2 * Math.PI * ((TIMER_SIZE - TIMER_STROKE) / 2);
+  const offset = circumference * (1 - Math.max(0, timeLeft) / totalTime);
+  const isCritical = timeLeft <= 5;
+  return (
+    <div className="relative flex items-center justify-center">
+      <svg
+        className="transform -rotate-90"
+        width={TIMER_SIZE}
+        height={TIMER_SIZE}
+        viewBox={`0 0 ${TIMER_SIZE} ${TIMER_SIZE}`}
+      >
+        <circle
+          cx={TIMER_SIZE / 2}
+          cy={TIMER_SIZE / 2}
+          r={(TIMER_SIZE - TIMER_STROKE) / 2}
+          fill="none"
+          stroke="muted"
+          strokeWidth={TIMER_STROKE}
+          className="text-muted-foreground"
+        />
+        <circle
+          cx={TIMER_SIZE / 2}
+          cy={TIMER_SIZE / 2}
+          r={(TIMER_SIZE - TIMER_STROKE) / 2}
+          fill="none"
+          stroke={isCritical ? 'destructive' : 'primary'}
+          strokeWidth={TIMER_STROKE}
+          strokeLinecap="round"
+          className={cn(
+            'transition-all duration-1000 ease-out',
+            isCritical ? 'text-destructive animate-pulse' : 'text-primary'
+          )}
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <span
+        className={`absolute text-${isCritical ? 'destructive' : 'primary'} font-bold font-headline`}
+      >
+        {timeLeft}
+      </span>
+    </div>
+  );
+}
 
 const QUESTION_TIME = 15; // seconds
 const POINTS_PER_CORRECT = 100;
@@ -32,6 +83,7 @@ export default function QuizComponent() {
 
   const category: Category = parseCategory(searchParams.get('category'));
   const mode: PlayMode = parsePlayMode(searchParams.get('mode'));
+  const retryWrong = searchParams.get('retryWrong') === 'true';
 
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -225,9 +277,24 @@ export default function QuizComponent() {
           // Category without questions: fall back to the mixed pool.
           pool = await loadQuestions(firestore, 'Mix');
         }
+
+        // Modo "Reintentar Falladas": filtrar a solo las preguntas falladas de la partida anterior.
+        if (retryWrong) {
+          try {
+            const raw = sessionStorage.getItem('retry_wrong_ids');
+            const wrongIds = raw ? JSON.parse(raw) : [];
+            if (Array.isArray(wrongIds) && wrongIds.length > 0) {
+              pool = pool.filter((q) => wrongIds.includes(q.id));
+            }
+          } catch {
+            // Ignorar parse error, usar pool completo.
+          }
+          sessionStorage.removeItem('retry_wrong_ids');
+        }
+
         if (cancelled) return;
 
-        const count = mode === 'fixed' ? FIXED_QUESTIONS : SURVIVAL_BATCH_SIZE;
+        const count = retryWrong ? pool.length : (mode === 'fixed' ? FIXED_QUESTIONS : SURVIVAL_BATCH_SIZE);
         const picked = pickQuestions(pool, count);
         if (picked.length === 0) {
           setLoadError('No hay preguntas disponibles en este momento.');
@@ -253,7 +320,7 @@ export default function QuizComponent() {
       cancelled = true;
       clearAdvanceTimeout();
     };
-  }, [category, mode, firestore, clearAdvanceTimeout, retryNonce]);
+  }, [category, mode, firestore, clearAdvanceTimeout, retryNonce, retryWrong]);
 
   // Survival mode: fetch more questions before the current batch runs out.
   useEffect(() => {
@@ -309,8 +376,19 @@ export default function QuizComponent() {
 
   if (isLoading) {
     return (
-      <div className="flex h-screen w-full items-center justify-center">
+      <div className="flex h-screen w-full flex-col items-center justify-center gap-6 p-8 text-center">
         <Logo className="animate-pulse" />
+        <div className="w-full max-w-md space-y-4">
+          <Skeleton className="h-8 w-3/4 mx-auto" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-1/2" />
+          <div className="grid grid-cols-2 gap-3">
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -322,7 +400,7 @@ export default function QuizComponent() {
         <div className="flex gap-3">
           <Button onClick={() => setRetryNonce((n) => n + 1)} variant="outline">
             <RefreshCw className="mr-2 h-4 w-4" />
-            Reintentar
+            Reintentar conexión
           </Button>
           <Button asChild>
             <Link href="/">Volver al inicio</Link>
@@ -358,7 +436,10 @@ export default function QuizComponent() {
           <h1 className="text-xl font-bold font-headline text-primary">{category}</h1>
           {mode === 'fixed' ? <Target className="h-6 w-6 text-foreground/70" /> : <InfinityIcon className="h-6 w-6 text-foreground/70" />}
         </div>
-        <div className="flex items-center gap-4 sm:gap-6 text-sm sm:text-base font-semibold w-full sm:w-auto justify-around">
+        <div className="flex flex-col sm:flex-row items-center gap-4 text-sm sm:text-base font-semibold w-full sm:w-auto justify-around">
+          <div className="flex flex-col items-center gap-1">
+            <TimerCircle timeLeft={timeLeft} totalTime={QUESTION_TIME} />
+          </div>
           <div className="flex items-center gap-2" title="Puntuación más alta">
             <Star className="h-5 w-5 text-yellow-400" />
             <span>{Math.max(highScore, score)}</span>
@@ -381,7 +462,6 @@ export default function QuizComponent() {
       <div className="mb-6">
         <div className="flex justify-between items-center mb-2 text-sm font-medium text-foreground/80">
           <span>{mode === 'fixed' ? `Pregunta ${currentQuestionIndex + 1} de ${quizQuestions.length}` : `Pregunta ${currentQuestionIndex + 1}`}</span>
-          <span aria-live="off">{timeLeft}s</span>
         </div>
         <Progress value={progress} className="h-3" aria-label="Progreso de la pregunta" />
         <div className="text-center text-4xl font-bold font-headline text-primary mt-4">{score}</div>

@@ -581,9 +581,14 @@ export default function PvPGamePage() {
           </div>
           <div className="flex items-center justify-between w-full p-3 bg-card rounded-lg border">
             {opponent ? (
-              <div className="flex items-center gap-2 min-w-0">
-                <User className="h-6 w-6 text-primary shrink-0" aria-hidden="true" />
-                <span className="font-bold truncate">{opponent.name}</span>
+              <div className="flex flex-col items-center gap-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <User className="h-6 w-6 text-primary shrink-0" aria-hidden="true" />
+                  <span className="font-bold truncate">{opponent.name}</span>
+                </div>
+                <span className={cn('text-xs font-medium', opponent.isReady ? 'text-green-600 dark:text-green-400' : 'text-yellow-500 dark:text-yellow-400')}>
+                  {opponent.isReady ? 'Listo' : 'Esperando...'}
+                </span>
               </div>
             ) : (
               <div className="flex items-center gap-2 text-muted-foreground">
@@ -688,7 +693,15 @@ export default function PvPGamePage() {
         </div>
         <div className="text-right min-w-0">
           <p className="font-bold text-lg truncate">{opponent.name}</p>
-          <p className="text-2xl font-headline text-primary">{opponent.correctAnswers}</p>
+          <p className="text-lg font-bold">{opponent.correctAnswers}</p>
+          {showResults && answersForCurrentQuestion[opponent.id] && (
+            <span className={cn('text-xs font-semibold', answersForCurrentQuestion[opponent.id].answer === currentQuestion.correctAnswer ? 'text-green-600 dark:text-green-400' : 'text-destructive')}>
+              {answersForCurrentQuestion[opponent.id].answer === currentQuestion.correctAnswer ? '✓ Correcto' : '✗ Incorrecto'}
+            </span>
+          )}
+          {!showResults && iHaveAnswered && !answersForCurrentQuestion[opponent.id] && (
+            <span className="text-xs font-semibold text-muted-foreground">Esperando respuesta...</span>
+          )}
         </div>
       </header>
       <div className="grid grid-cols-3 items-center gap-4 mb-4 h-6">
