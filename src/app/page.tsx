@@ -11,7 +11,11 @@ import type { Category, GameMode } from '@/lib/definitions';
 import Logo from '@/components/Logo';
 import { useToast } from '@/hooks/use-toast';
 import { useFirebase } from '@/firebase';
-import { collection, addDoc, serverTimestamp, doc, runTransaction, getDoc } from 'firebase/firestore';
+import { FirebaseError } from 'firebase/app';
+import { serverTimestamp, doc, runTransaction } from 'firebase/firestore';
+import { signInAnonymously } from 'firebase/auth';
+import { reportAuthError } from '@/firebase/auth-error';
+import { normalizeRoomCode } from '@/lib/quiz';
 import { useRouter } from 'next/navigation';
 
 const categories = [
@@ -32,6 +36,34 @@ const gameModes = [
 ] as const;
 
 
+const ROOM_CODE_LENGTH = 6;
+const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const MAX_PLAYER_NAME = 30;
+const MAX_ROOM_ATTEMPTS = 5;
+
+function generateRoomCode(): string {
+  let code = '';
+  const random = new Uint32Array(ROOM_CODE_LENGTH);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(random);
+  } else {
+    for (let i = 0; i < ROOM_CODE_LENGTH; i++) random[i] = Math.floor(Math.random() * 0xffffffff);
+  }
+  for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
+    code += ROOM_CODE_ALPHABET[random[i] % ROOM_CODE_ALPHABET.length];
+  }
+  return code;
+}
+
+function joinErrorMessage(error: unknown): string {
+  if (error instanceof FirebaseError) {
+    if (error.code === 'permission-denied') return 'No se pudo unir a la sala: no tienes permisos o la sala ya no está disponible.';
+    if (error.code === 'unavailable') return 'Sin conexión con el servidor. Inténtalo de nuevo.';
+  }
+  if (error instanceof Error && error.message) return error.message;
+  return 'No se pudo unir a la sala. Verifica el código e inténtalo de nuevo.';
+}
+
 export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState<Category>('Mix');
   const [selectedMode, setSelectedMode] = useState<GameMode>('fixed');
@@ -41,55 +73,85 @@ export default function Home() {
   const [isJoiningRoom, setIsJoiningRoom] = useState(false);
 
   const { toast } = useToast();
-  const { firestore, user, isReady } = useFirebase();
+  const { firestore, auth, user, isReady, isUserLoading, userError } = useFirebase();
   const router = useRouter();
+
+  const [isRetryingAuth, setIsRetryingAuth] = useState(false);
+
+  const handleRetryAuth = async () => {
+    if (!auth || isRetryingAuth) return;
+    setIsRetryingAuth(true);
+    try {
+      await signInAnonymously(auth);
+    } catch (error) {
+      console.error('Retrying anonymous sign-in failed:', error);
+      reportAuthError(error);
+    } finally {
+      setIsRetryingAuth(false);
+    }
+  };
 
   const handlePvpAction = async (action: 'create' | 'join') => {
     if (!isReady || !firestore || !user) {
       toast({ title: "Inicializando...", description: "El sistema de autenticación se está preparando. Inténtalo de nuevo.", variant: "destructive" });
       return;
     }
-    if (!playerName.trim()) {
+    const name = playerName.trim().slice(0, MAX_PLAYER_NAME);
+    if (!name) {
       toast({ title: "Nombre requerido", description: "Por favor, introduce tu nombre de jugador.", variant: "destructive" });
       return;
     }
 
     if (action === 'create') {
+      if (isCreatingRoom || isJoiningRoom) return;
       setIsCreatingRoom(true);
       try {
-        const newRoomId = Math.random().toString(36).substring(2, 8).toUpperCase();
-        const gameRef = doc(firestore, 'pvpGames', newRoomId);
-
-        const newGameData = {
-          status: 'waiting',
-          players: { [user.uid]: { id: user.uid, name: playerName, correctAnswers: 0, isReady: false } },
-          playerIds: [user.uid],
-          createdAt: serverTimestamp(),
-          currentRound: 0,
-          currentQuestionIndex: 0,
-          rounds: [],
-          answers: {},
-        };
-
-        await runTransaction(firestore, async (transaction) => {
-          transaction.set(gameRef, newGameData);
-        });
-
+        let newRoomId = '';
+        let created = false;
+        for (let attempt = 0; attempt < MAX_ROOM_ATTEMPTS && !created; attempt++) {
+          const candidate = generateRoomCode();
+          const gameRef = doc(firestore, 'pvpGames', candidate);
+          const newGameData = {
+            status: 'waiting',
+            players: { [user.uid]: { id: user.uid, name, correctAnswers: 0, isReady: false } },
+            playerIds: [user.uid],
+            category: selectedCategory,
+            createdAt: serverTimestamp(),
+            currentRound: 0,
+            currentQuestionIndex: 0,
+            rounds: [],
+            answers: {},
+          };
+          created = await runTransaction(firestore, async (transaction) => {
+            const existing = await transaction.get(gameRef);
+            if (existing.exists()) return false;
+            transaction.set(gameRef, newGameData);
+            return true;
+          });
+          if (created) newRoomId = candidate;
+        }
+        if (!created) throw new Error('No se pudo generar un código de sala disponible. Inténtalo de nuevo.');
         router.push(`/pvp/game/${newRoomId}`);
-
       } catch (error) {
         console.error("Error creando la sala:", error);
-        toast({ title: "Error", description: "No se pudo crear la sala. Inténtalo de nuevo.", variant: "destructive" });
+        toast({ title: "Error", description: joinErrorMessage(error), variant: "destructive" });
+      } finally {
         setIsCreatingRoom(false);
       }
     } else if (action === 'join') {
-      if (!roomId.trim()) {
+      const code = normalizeRoomCode(roomId);
+      if (!code) {
         toast({ title: "Código de sala requerido", description: "Por favor, introduce el código de la sala.", variant: "destructive" });
         return;
       }
+      if (code.length !== ROOM_CODE_LENGTH) {
+        toast({ title: "Código inválido", description: `El código debe tener ${ROOM_CODE_LENGTH} caracteres.`, variant: "destructive" });
+        return;
+      }
+      if (isCreatingRoom || isJoiningRoom) return;
       setIsJoiningRoom(true);
       try {
-        const gameRef = doc(firestore, 'pvpGames', roomId.toUpperCase());
+        const gameRef = doc(firestore, 'pvpGames', code);
 
         await runTransaction(firestore, async (transaction) => {
           const freshGameDoc = await transaction.get(gameRef);
@@ -103,7 +165,7 @@ export default function Home() {
             throw new Error("No puedes unirte a esta sala.");
           }
 
-          const newPlayer = { id: user.uid, name: playerName, correctAnswers: 0, isReady: false };
+          const newPlayer = { id: user.uid, name, correctAnswers: 0, isReady: false };
 
           transaction.update(gameRef, {
             [`players.${user.uid}`]: newPlayer,
@@ -111,24 +173,19 @@ export default function Home() {
           });
         });
 
-        router.push(`/pvp/game/${roomId.toUpperCase()}`);
+        router.push(`/pvp/game/${code}`);
 
-      } catch (error: any) {
+      } catch (error) {
         console.error("Error al unirse a la sala:", error);
-        toast({ title: "Error al unirse", description: error.message || "No se pudo unir a la sala. Verifica el código e inténtalo de nuevo.", variant: "destructive" });
+        toast({ title: "Error al unirse", description: joinErrorMessage(error), variant: "destructive" });
+      } finally {
         setIsJoiningRoom(false);
       }
     }
   };
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center p-4 bg-gradient-to-br from-background to-secondary/50">
-
-      <a href="https://github.com/JoaquinCamino12/QuimoQuiz" target="_blank" rel="noopener noreferrer" className="absolute top-4 right-4 flex items-center gap-2 text-foreground/70 hover:text-foreground transition-colors">
-        <Github className="h-5 w-5" />
-        <span className="hidden sm:inline">Ver en GitHub</span>
-      </a>
-
+    <div className="min-h-screen w-full flex flex-col items-center justify-center p-4 bg-gradient-to-br from-background to-secondary/50">
       <main className="flex w-full flex-col items-center justify-center">
         <div className="w-full max-w-md animate-bounce-in">
           <Card className="w-full shadow-2xl overflow-hidden bg-card/80 backdrop-blur-sm">
@@ -142,13 +199,37 @@ export default function Home() {
             <CardContent className="p-6 pt-0">
               <div className="space-y-4">
 
+                {userError && (
+                  <div role="alert" className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+                    <p className="font-semibold">No se pudo conectar con el servidor de juego.</p>
+                    <p className="mt-1 text-destructive/90 break-words">{userError.message}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-2"
+                      onClick={handleRetryAuth}
+                      disabled={isRetryingAuth}
+                    >
+                      {isRetryingAuth ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : null}
+                      Reintentar conexión
+                    </Button>
+                  </div>
+                )}
+
+                {isUserLoading && !userError && (
+                  <p className="text-center text-sm text-muted-foreground">Conectando con el servidor de juego...</p>
+                )}
+
                 <div>
                   <h3 className="mb-3 text-base font-semibold text-center text-foreground/80">Modo de Juego</h3>
                   <div className="grid grid-cols-3 gap-3">
                     {gameModes.map((mode) => (
                       <button
+                        type="button"
                         key={mode.id}
                         onClick={() => setSelectedMode(mode.id)}
+                        aria-pressed={selectedMode === mode.id}
                         className={cn(
                           'flex flex-col items-center justify-center gap-2 rounded-lg border p-3 text-sm sm:text-base font-medium transition-all duration-200 aspect-square',
                           'hover:shadow-md hover:scale-105 hover:border-primary',
@@ -174,14 +255,48 @@ export default function Home() {
                         onChange={(e) => setPlayerName(e.target.value)}
                         className="text-center"
                         disabled={!isReady}
+                        maxLength={MAX_PLAYER_NAME}
+                        autoComplete="nickname"
+                        aria-label="Nombre de jugador"
                       />
                     </div>
+                    <div>
+                      <h3 className="mb-2 text-base font-semibold text-center text-foreground/80">Categoría del Duelo</h3>
+                      <div className="grid grid-cols-4 gap-2 sm:grid-cols-4">
+                        {categories.map((category) => {
+                          const isSelected = selectedCategory === category.id;
+                          const selectedClasses = 'selectedClassName' in category && category.selectedClassName
+                            ? category.selectedClassName
+                            : 'bg-primary text-primary-foreground border-primary';
+
+                          return (
+                            <button
+                              type="button"
+                              key={category.id}
+                              onClick={() => setSelectedCategory(category.id)}
+                              aria-pressed={isSelected}
+                              disabled={!isReady}
+                              className={cn(
+                                'flex flex-col items-center justify-center gap-1 rounded-lg border p-2 text-xs sm:text-sm font-medium transition-all duration-200 aspect-square',
+                                'hover:shadow-md hover:scale-105 hover:border-primary',
+                                isSelected
+                                  ? `${selectedClasses} shadow-lg scale-105`
+                                  : 'bg-card/50'
+                              )}
+                            >
+                              <category.icon className="h-5 w-5 sm:h-6 sm:w-6" />
+                              <span className='text-center'>{category.name}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
                     <div className="grid grid-cols-2 gap-4">
-                      <Button onClick={() => handlePvpAction('create')} disabled={!isReady || isCreatingRoom || isJoiningRoom} className="h-12 text-base">
+                      <Button type="button" onClick={() => handlePvpAction('create')} disabled={!isReady || isCreatingRoom || isJoiningRoom} className="h-12 text-base">
                         {isCreatingRoom ? <Loader className="animate-spin" /> : <PlusCircle />}
                         Crear Sala
                       </Button>
-                      <Button onClick={() => handlePvpAction('join')} disabled={!isReady || isJoiningRoom || isCreatingRoom} className="h-12 text-base">
+                      <Button type="button" onClick={() => handlePvpAction('join')} disabled={!isReady || isJoiningRoom || isCreatingRoom} className="h-12 text-base">
                         {isJoiningRoom ? <Loader className="animate-spin" /> : <LogIn />}
                         Unirse a Sala
                       </Button>
@@ -191,8 +306,14 @@ export default function Home() {
                         placeholder="Código de la sala..."
                         value={roomId}
                         onChange={(e) => setRoomId(e.target.value)}
-                        className="text-center"
+                        className="text-center font-mono uppercase tracking-widest"
                         disabled={!isReady}
+                        inputMode="text"
+                        autoCapitalize="characters"
+                        autoComplete="off"
+                        spellCheck={false}
+                        maxLength={ROOM_CODE_LENGTH}
+                        aria-label="Código de la sala"
                       />
                     </div>
                   </div>
@@ -210,8 +331,10 @@ export default function Home() {
 
                         return (
                           <button
+                            type="button"
                             key={category.id}
                             onClick={() => setSelectedCategory(category.id)}
+                            aria-pressed={isSelected}
                             className={cn(
                               'flex flex-col items-center justify-center gap-1 rounded-lg border p-2 text-xs sm:text-sm font-medium transition-all duration-200 aspect-square',
                               'hover:shadow-md hover:scale-105 hover:border-primary',
@@ -228,7 +351,14 @@ export default function Home() {
                     </div>
                     <div className="mt-6">
                       <Button asChild size="lg" className="w-full h-12 sm:h-14 text-lg sm:text-xl bg-accent hover:bg-accent/90 text-accent-foreground shadow-lg hover:shadow-xl transition-shadow" disabled={!isReady}>
-                        <Link href={`/quiz?category=${selectedCategory}&mode=${selectedMode}`} aria-disabled={!isReady} tabIndex={!isReady ? -1 : undefined}>
+                        <Link
+                          href={isReady ? `/quiz?category=${selectedCategory}&mode=${selectedMode}` : '#'}
+                          onClick={(e) => {
+                            if (!isReady) e.preventDefault();
+                          }}
+                          aria-disabled={!isReady}
+                          tabIndex={!isReady ? -1 : undefined}
+                        >
                           ¡Empezar!
                         </Link>
                       </Button>
@@ -242,8 +372,14 @@ export default function Home() {
         </div>
       </main>
 
-      <footer className="absolute bottom-4 text-center text-xs text-foreground/60">
-        Creado por <a href="https://joaquincamino.netlify.app" target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-foreground underline">Joaquín Camino</a>
+      <footer className="mt-6 flex flex-col items-center gap-2 text-center text-xs text-foreground/60">
+        <a href="https://github.com/JoaquinCamino12/QuimoQuiz" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-foreground transition-colors">
+          <Github className="h-4 w-4" aria-hidden="true" />
+          <span>Ver en GitHub</span>
+        </a>
+        <span>
+          Creado por <a href="https://joaquincamino.netlify.app" target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-foreground underline">Joaquín Camino</a>
+        </span>
       </footer>
     </div>
   );

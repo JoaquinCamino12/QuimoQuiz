@@ -1,25 +1,148 @@
 /**
- * @description This ruleset governs access to the global question database for the Quimo-Quiz app. It allows public read access to all questions and restricts write access.
- * @dataStructure The database consists of a single collection, `PreguntasGlobales`, where each document represents a quiz question.
- * @keySecurityDecisions All questions are publicly readable to support the quiz functionality. Write operations are completely disabled to prevent unauthorized modification of the question bank. There is no user-specific data or authorization context in this design, questions are global and public.
+ * @description Security rules for Quimo-Quiz Global.
+ * - PreguntasGlobales: public read, no client writes.
+ * - pvpGames: authenticated players only. Rooms cannot be listed (prevents
+ *   enumeration); an opponent joins only by knowing the room code while it is
+ *   waiting. Host is playerIds[0] and drives start/advance/scoring/reset.
+ *   Non-host players may only write answers, leave while waiting, or forfeit.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * @description Controls access to individual question documents within the `PreguntasGlobales` collection.
-     * @path /PreguntasGlobales/{preguntaId}
-     * @allow (get, list): Any user can read any question.
-     * @deny (create, update, delete): No user can create, update, or delete questions.
-     * @principle Public read access with no write access enforced for the global question collection.
-     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isPlayer(data) {
+      return isSignedIn() && request.auth.uid in data.playerIds;
+    }
+
+    function isHost(data) {
+      return isSignedIn() && data.playerIds.size() > 0 && data.playerIds[0] == request.auth.uid;
+    }
+
+    function hasOnlyKey(map, key) {
+      return map.keys().hasOnly([key]) && map.keys().hasAll([key]);
+    }
+
+    function validPlayer(player, uid) {
+      return player is map
+        && player.id == uid
+        && player.name is string
+        && player.name.size() > 0
+        && player.name.size() <= 30
+        && player.correctAnswers == 0;
+    }
+
+    // A second player appends themselves to a waiting room with one player.
+    function isJoining(old) {
+      return old.status == 'waiting'
+        && old.playerIds.size() == 1
+        && request.auth.uid != old.playerIds[0]
+        && request.resource.data.playerIds == [old.playerIds[0], request.auth.uid]
+        && request.resource.data.status == 'waiting'
+        && validPlayer(request.resource.data.players[request.auth.uid], request.auth.uid);
+    }
+
+    // Membership and names stay stable; each score may only stay or grow by 1.
+    function validPlayerFields(old) {
+      let players = request.resource.data.players;
+      let oldPlayers = old.players;
+      let p0 = old.playerIds[0];
+      let hasTwo = old.playerIds.size() > 1;
+      return request.resource.data.playerIds == old.playerIds
+        && players.keys().hasOnly(old.playerIds)
+        && players.keys().hasAll(old.playerIds)
+        && players[p0].name == oldPlayers[p0].name
+        && players[p0].correctAnswers is int
+        && players[p0].correctAnswers >= oldPlayers[p0].correctAnswers
+        && players[p0].correctAnswers <= oldPlayers[p0].correctAnswers + 1
+        && (!hasTwo || (
+          players[old.playerIds[1]].name == oldPlayers[old.playerIds[1]].name
+          && players[old.playerIds[1]].correctAnswers is int
+          && players[old.playerIds[1]].correctAnswers >= oldPlayers[old.playerIds[1]].correctAnswers
+          && players[old.playerIds[1]].correctAnswers <= oldPlayers[old.playerIds[1]].correctAnswers + 1
+        ));
+    }
+
+    // A non-host member leaves a waiting room.
+    function isLeavingWaiting(old) {
+      let remaining = old.playerIds[0];
+      return old.status == 'waiting'
+        && isPlayer(old)
+        && request.auth.uid != remaining
+        && request.resource.data.playerIds == [remaining]
+        && request.resource.data.players.keys().hasOnly([remaining])
+        && request.resource.data.players.keys().hasAll([remaining]);
+    }
+
+    // The host leaves a two-player waiting room: the other player becomes host.
+    function isHostLeavingWaiting(old) {
+      return old.status == 'waiting'
+        && isHost(old)
+        && old.playerIds.size() == 2
+        && request.resource.data.playerIds == [old.playerIds[1]]
+        && request.resource.data.players.keys().hasOnly([old.playerIds[1]])
+        && request.resource.data.players.keys().hasAll([old.playerIds[1]]);
+    }
+
+    // Host rematch: finished room goes back to waiting with scores cleared.
+    function isRematchReset(old) {
+      let p0 = old.playerIds[0];
+      let hasTwo = old.playerIds.size() > 1;
+      return old.status == 'finished'
+        && isHost(old)
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.playerIds == old.playerIds
+        && request.resource.data.players.keys().hasOnly(old.playerIds)
+        && request.resource.data.players.keys().hasAll(old.playerIds)
+        && request.resource.data.players[p0].correctAnswers == 0
+        && (!hasTwo || request.resource.data.players[old.playerIds[1]].correctAnswers == 0);
+    }
+
     match /PreguntasGlobales/{preguntaId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    match /pvpGames/{gameId} {
+      allow get: if isSignedIn();
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.playerIds == [request.auth.uid]
+        && hasOnlyKey(request.resource.data.players, request.auth.uid)
+        && validPlayer(request.resource.data.players[request.auth.uid], request.auth.uid);
+
+      allow update: if isSignedIn() && (
+        isJoining(resource.data)
+        || isLeavingWaiting(resource.data)
+        || isHostLeavingWaiting(resource.data)
+        || (
+          isPlayer(resource.data)
+          && (
+            (isHost(resource.data) && (validPlayerFields(resource.data) || isRematchReset(resource.data)))
+            || (
+              validPlayerFields(resource.data)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answers'])
+            )
+            || (
+              validPlayerFields(resource.data)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reason', 'winner'])
+              && request.resource.data.status == 'finished'
+              && request.resource.data.reason == 'abandoned'
+              && request.resource.data.winner != request.auth.uid
+            )
+          )
+        )
+      );
+
+      allow delete: if isSignedIn() && (
+        isHost(resource.data)
+        || (resource.data.status == 'waiting' && isPlayer(resource.data))
+      );
     }
   }
 }

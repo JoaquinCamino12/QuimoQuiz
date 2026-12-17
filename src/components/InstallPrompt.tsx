@@ -1,47 +1,55 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { Download } from 'lucide-react';
+import { Download, X } from 'lucide-react';
+
+const DISMISS_KEY = 'quimoquiz_install_dismissed';
+
+interface BeforeInstallPromptEvent extends Event {
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
 
 export default function InstallPrompt() {
-    const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-    const [isVisible, setIsVisible] = useState(false);
+    const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
     useEffect(() => {
-        const handler = (e: any) => {
+        const handler = (e: Event) => {
             e.preventDefault();
-            setDeferredPrompt(e);
-            setIsVisible(true);
+            if (localStorage.getItem(DISMISS_KEY) === 'true') return;
+            setDeferredPrompt(e as BeforeInstallPromptEvent);
         };
 
         window.addEventListener('beforeinstallprompt', handler);
-
-        return () => {
-            window.removeEventListener('beforeinstallprompt', handler);
-        };
+        return () => window.removeEventListener('beforeinstallprompt', handler);
     }, []);
 
-    const handleInstallClick = async () => {
+    const handleInstallClick = useCallback(async () => {
         if (!deferredPrompt) return;
-
-        deferredPrompt.prompt();
-
+        await deferredPrompt.prompt();
         const { outcome } = await deferredPrompt.userChoice;
-
         if (outcome === 'accepted') {
-            setDeferredPrompt(null);
-            setIsVisible(false);
+            localStorage.setItem(DISMISS_KEY, 'true');
         }
-    };
+        setDeferredPrompt(null);
+    }, [deferredPrompt]);
 
-    if (!isVisible) return null;
+    const handleDismiss = useCallback(() => {
+        localStorage.setItem(DISMISS_KEY, 'true');
+        setDeferredPrompt(null);
+    }, []);
+
+    if (!deferredPrompt) return null;
 
     return (
-        <div className="fixed bottom-4 left-4 z-50">
-            <Button onClick={handleInstallClick} className="gap-2 shadow-lg animate-bounce">
+        <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg border bg-card/95 p-2 shadow-lg backdrop-blur-sm">
+            <Button onClick={handleInstallClick} className="gap-2 shadow-sm">
                 <Download className="h-4 w-4" />
                 Instalar App
+            </Button>
+            <Button variant="ghost" size="icon" onClick={handleDismiss} aria-label="Descartar">
+                <X className="h-4 w-4" />
             </Button>
         </div>
     );

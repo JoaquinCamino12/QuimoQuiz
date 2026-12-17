@@ -28,6 +28,10 @@ export interface QuizResults {
   highestStreak: number;
   mode: GameMode;
   category: Category;
+  /** Best score after this game (including it). */
+  highScore?: number;
+  /** True only when this game strictly beat the previous record. */
+  isNewRecord?: boolean;
 }
 
 // PvP Types
@@ -59,6 +63,7 @@ export type PvPGame = {
   rounds: PvPGameRound[];
   answers: Record<string, Record<string, PlayerAnswer>>;
   createdAt: any; // Firestore Timestamp
+  category?: Category;
   questionStartTime?: number;
   winner?: string; // ID of the winning player
   reason?: 'abandoned' | 'completed';

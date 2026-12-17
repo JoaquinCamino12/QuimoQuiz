@@ -1,38 +1,39 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { BarChart, CheckCircle, Flame, Heart, HelpCircle, Star, Target, XCircle, InfinityIcon, Home } from 'lucide-react';
+import { CheckCircle, Flame, Heart, HelpCircle, Star, Target, XCircle, InfinityIcon, Home, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { collection, query, where, getDocs, Firestore, limit, documentId } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
-import type { Category, GameMode, PreguntaGlobal, QuizQuestion } from '@/lib/definitions';
+import type { Category, QuizQuestion, QuizResults } from '@/lib/definitions';
+import { getHighScoreKey, parseCategory, parsePlayMode, type PlayMode } from '@/lib/quiz';
+import { loadQuestions, pickQuestions, toQuizQuestion } from '@/lib/questions';
 import { cn } from '@/lib/utils';
 import Logo from '@/components/Logo';
 import { motion, AnimatePresence } from 'framer-motion';
 import { soundManager } from '@/lib/sounds';
-
-const shuffleArray = <T,>(array: T[]): T[] => {
-  return [...array].sort(() => Math.random() - 0.5);
-};
 
 const QUESTION_TIME = 15; // seconds
 const POINTS_PER_CORRECT = 100;
 const STREAK_BONUS = 20;
 const TIME_BONUS_MULTIPLIER = 10;
 const TOTAL_STRIKES = 3;
-const SURVIVAL_FETCH_THRESHOLD = 5; // Fetch more when this many questions are left
-const FIRESTORE_IN_LIMIT = 30;
+const SURVIVAL_FETCH_THRESHOLD = 5;
+const SURVIVAL_BATCH_SIZE = 30;
+const FIXED_QUESTIONS = 10;
+const ANSWER_DELAY_MS = 2000;
 
 export default function QuizComponent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const firestore = useFirestore();
 
+  const category: Category = parseCategory(searchParams.get('category'));
+  const mode: PlayMode = parsePlayMode(searchParams.get('mode'));
+
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
-  const [askedQuestionIds, setAskedQuestionIds] = useState<Set<string>>(new Set());
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [highScore, setHighScore] = useState(0);
@@ -44,228 +45,305 @@ export default function QuizComponent() {
   const [timeLeft, setTimeLeft] = useState(QUESTION_TIME);
   const [userAnswers, setUserAnswers] = useState<(string | null)[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isGameFinished, setIsGameFinished] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
 
-  const category = useMemo(() => (searchParams.get('category') as Category) || 'Mix', [searchParams]);
-  const mode = useMemo(() => (searchParams.get('mode') as GameMode) || 'fixed', [searchParams]);
+  // Refs mirror the latest values so deferred callbacks (setTimeout) never read stale state.
+  const questionIndexRef = useRef(0);
+  const questionsRef = useRef<QuizQuestion[]>([]);
+  const userAnswersRef = useRef<(string | null)[]>([]);
+  const scoreRef = useRef(0);
+  const streakRef = useRef(0);
+  const highestStreakRef = useRef(0);
+  const strikesRef = useRef(TOTAL_STRIKES);
+  const askedIdsRef = useRef<Set<string>>(new Set());
+  const answeredRef = useRef(false);
+  const finishedRef = useRef(false);
+  const fetchingMoreRef = useRef(false);
+  const advanceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    if (isGameFinished) {
-      router.push('/results');
+  const clearAdvanceTimeout = useCallback(() => {
+    if (advanceTimeoutRef.current) {
+      clearTimeout(advanceTimeoutRef.current);
+      advanceTimeoutRef.current = null;
     }
-  }, [isGameFinished, router]);
+  }, []);
+
+  useEffect(() => clearAdvanceTimeout, [clearAdvanceTimeout]);
+
+  // Persisted high score for the selected category/mode.
+  useEffect(() => {
+    const stored = localStorage.getItem(getHighScoreKey(category, mode));
+    setHighScore(stored ? parseInt(stored, 10) || 0 : 0);
+  }, [category, mode]);
 
   const endGame = useCallback(() => {
-    const finalUserAnswers = userAnswers;
-    const finalScore = score;
-    if (finalScore > highScore) {
-      localStorage.setItem(`highScore_${category}_${mode}`, String(finalScore));
-    }
-    const correctCount = finalUserAnswers.filter((ans, i) => quizQuestions[i] && ans === quizQuestions[i].correctAnswer).length;
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    clearAdvanceTimeout();
 
-    sessionStorage.setItem('quizResults', JSON.stringify({
+    const finalUserAnswers = userAnswersRef.current;
+    const allQuestions = questionsRef.current;
+    const finalScore = scoreRef.current;
+    const key = getHighScoreKey(category, mode);
+    const previousHighScore = parseInt(localStorage.getItem(key) || '0', 10) || 0;
+    const isNewRecord = finalScore > previousHighScore;
+    if (isNewRecord) {
+      localStorage.setItem(key, String(finalScore));
+    }
+
+    const answeredQuestions = allQuestions.slice(0, finalUserAnswers.length);
+    const correctCount = finalUserAnswers.filter(
+      (answer, i) => answer !== null && answeredQuestions[i] && answer === answeredQuestions[i].correctAnswer
+    ).length;
+
+    const results: QuizResults = {
       score: finalScore,
       correctAnswers: correctCount,
       wrongAnswers: finalUserAnswers.length - correctCount,
       totalQuestions: finalUserAnswers.length,
-      questions: quizQuestions.slice(0, finalUserAnswers.length),
+      questions: answeredQuestions,
       userAnswers: finalUserAnswers,
-      highestStreak,
+      highestStreak: highestStreakRef.current,
       mode,
       category,
-    }));
-    setIsGameFinished(true);
-  }, [score, highScore, category, mode, quizQuestions, userAnswers, highestStreak]);
+      highScore: Math.max(previousHighScore, finalScore),
+      isNewRecord,
+    };
 
-  const fetchQuestions = useCallback(async (excludeIds: Set<string> = new Set()) => {
-    if (!firestore) return [];
-
-    const questionsCollection = collection(firestore, 'PreguntasGlobales');
-    let baseQuery;
-    if (category === 'Mix') {
-      baseQuery = query(questionsCollection);
-    } else {
-      baseQuery = query(questionsCollection, where('categoria', '==', category));
-    }
-
-    const allDocsSnapshot = await getDocs(baseQuery);
-    let allDocIds = allDocsSnapshot.docs.map(doc => doc.id);
-
-    // Filter out already asked questions
-    const availableIds = allDocIds.filter(id => !excludeIds.has(id));
-
-    if (availableIds.length === 0) {
-      console.warn("No more unique questions available.");
-      return [];
-    }
-
-    const questionLimit = mode === 'fixed' ? 10 : FIRESTORE_IN_LIMIT;
-    const numToFetch = Math.min(questionLimit, availableIds.length);
-
-    const randomIds = shuffleArray(availableIds).slice(0, numToFetch);
-
-    if (randomIds.length === 0) return [];
-
-    const questionsQuery = query(questionsCollection, where(documentId(), 'in', randomIds));
-    const querySnapshot = await getDocs(questionsQuery);
-
-    return querySnapshot.docs.map(doc => ({ ...doc.data() as PreguntaGlobal, id: doc.id }));
-  }, [firestore, category, mode]);
+    sessionStorage.setItem('quizResults', JSON.stringify(results));
+    router.replace('/results');
+  }, [category, mode, router, clearAdvanceTimeout]);
 
   const advanceToNextQuestion = useCallback(() => {
-    if (mode === 'fixed' && currentQuestionIndex + 1 >= quizQuestions.length) {
+    const nextIndex = questionIndexRef.current + 1;
+    if (nextIndex >= questionsRef.current.length) {
       endGame();
-    } else {
-      setCurrentQuestionIndex(prev => prev + 1);
-      setIsAnswered(false);
-      setSelectedAnswer(null);
-      setTimeLeft(QUESTION_TIME);
+      return;
     }
-  }, [mode, currentQuestionIndex, quizQuestions.length, endGame]);
+    questionIndexRef.current = nextIndex;
+    answeredRef.current = false;
+    setCurrentQuestionIndex(nextIndex);
+    setIsAnswered(false);
+    setSelectedAnswer(null);
+    setTimeLeft(QUESTION_TIME);
+  }, [endGame]);
 
+  const handleAnswer = useCallback(
+    (answer: string) => {
+      if (answeredRef.current || finishedRef.current) return;
+      const currentQuestion = questionsRef.current[questionIndexRef.current];
+      if (!currentQuestion) return;
 
-  const handleAnswer = useCallback((answer: string) => {
-    if (isAnswered) return;
+      answeredRef.current = true;
+      setIsAnswered(true);
+      setSelectedAnswer(answer === '' ? null : answer);
+      soundManager.playClick();
 
-    setIsAnswered(true);
-    setSelectedAnswer(answer);
-    soundManager.playClick();
-
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
-    }
-
-    setUserAnswers(prev => [...prev, answer === '' ? null : answer]);
-
-    const isCorrect = answer !== '' && answer === quizQuestions[currentQuestionIndex].correctAnswer;
-
-    if (isCorrect) {
-      soundManager.playSuccess();
-      const newStreak = streak + 1;
-      const timeBonus = timeLeft * TIME_BONUS_MULTIPLIER;
-      const streakBonus = newStreak * STREAK_BONUS;
-      setScore(s => s + POINTS_PER_CORRECT + timeBonus + streakBonus);
-      setStreak(newStreak);
-      if (newStreak > highestStreak) {
-        setHighestStreak(newStreak);
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
       }
-    } else {
-      soundManager.playError();
-      setStreak(0);
-      if (mode === 'survival') {
-        const newStrikes = strikes - 1;
-        setStrikes(newStrikes);
-        if (newStrikes <= 0) {
-          setTimeout(endGame, 2000);
+
+      const nextAnswers = [...userAnswersRef.current, answer === '' ? null : answer];
+      userAnswersRef.current = nextAnswers;
+      setUserAnswers(nextAnswers);
+
+      const isCorrect = answer !== '' && answer === currentQuestion.correctAnswer;
+
+      if (isCorrect) {
+        soundManager.playSuccess();
+        const newStreak = streakRef.current + 1;
+        streakRef.current = newStreak;
+        const timeBonus = Math.max(0, timeLeft) * TIME_BONUS_MULTIPLIER;
+        const streakBonus = newStreak * STREAK_BONUS;
+        const newScore = scoreRef.current + POINTS_PER_CORRECT + timeBonus + streakBonus;
+        scoreRef.current = newScore;
+        setScore(newScore);
+        setStreak(newStreak);
+        if (newStreak > highestStreakRef.current) {
+          highestStreakRef.current = newStreak;
+          setHighestStreak(newStreak);
+        }
+      } else {
+        soundManager.playError();
+        streakRef.current = 0;
+        setStreak(0);
+        if (mode === 'survival') {
+          const newStrikes = strikesRef.current - 1;
+          strikesRef.current = newStrikes;
+          setStrikes(newStrikes);
+          if (newStrikes <= 0) {
+            clearAdvanceTimeout();
+            advanceTimeoutRef.current = setTimeout(endGame, ANSWER_DELAY_MS);
+            return;
+          }
+        }
+      }
+
+      clearAdvanceTimeout();
+      advanceTimeoutRef.current = setTimeout(advanceToNextQuestion, ANSWER_DELAY_MS);
+    },
+    [mode, timeLeft, endGame, advanceToNextQuestion, clearAdvanceTimeout]
+  );
+
+  // Initialize / reset the quiz whenever category, mode, or firestore changes.
+  useEffect(() => {
+    let cancelled = false;
+
+    clearAdvanceTimeout();
+    finishedRef.current = false;
+    answeredRef.current = false;
+    fetchingMoreRef.current = false;
+    questionIndexRef.current = 0;
+    questionsRef.current = [];
+    userAnswersRef.current = [];
+    scoreRef.current = 0;
+    streakRef.current = 0;
+    highestStreakRef.current = 0;
+    strikesRef.current = TOTAL_STRIKES;
+    askedIdsRef.current = new Set();
+
+    setQuizQuestions([]);
+    setCurrentQuestionIndex(0);
+    setScore(0);
+    setStreak(0);
+    setHighestStreak(0);
+    setStrikes(TOTAL_STRIKES);
+    setSelectedAnswer(null);
+    setIsAnswered(false);
+    setTimeLeft(QUESTION_TIME);
+    setUserAnswers([]);
+    setIsFetchingMore(false);
+    setLoadError(null);
+    setIsLoading(true);
+
+    const initializeQuiz = async () => {
+      try {
+        let pool = await loadQuestions(firestore, category);
+        if (pool.length === 0 && category !== 'Mix') {
+          // Category without questions: fall back to the mixed pool.
+          pool = await loadQuestions(firestore, 'Mix');
+        }
+        if (cancelled) return;
+
+        const count = mode === 'fixed' ? FIXED_QUESTIONS : SURVIVAL_BATCH_SIZE;
+        const picked = pickQuestions(pool, count);
+        if (picked.length === 0) {
+          setLoadError('No hay preguntas disponibles en este momento.');
           return;
         }
-      }
-    }
 
-    setTimeout(advanceToNextQuestion, 2000);
-  }, [isAnswered, streak, timeLeft, quizQuestions, currentQuestionIndex, mode, highestStreak, strikes, endGame, advanceToNextQuestion]);
-
-  useEffect(() => {
-    const initializeQuiz = async () => {
-      setIsLoading(true);
-      try {
-        let fetchedRawQuestions = await fetchQuestions();
-
-        if (fetchedRawQuestions.length === 0 && category !== 'Mix') {
-          console.warn(`No questions for ${category}, falling back to Mix.`);
-          fetchedRawQuestions = await fetchQuestions(new Set()); // Pass empty set for initial fetch
-        }
-
-        if (fetchedRawQuestions.length > 0) {
-          const newQuestions = fetchedRawQuestions.map((q) => ({
-            id: q.id,
-            questionText: q.textoPregunta,
-            options: shuffleArray([q.respuestaCorrecta, q.opcionFalsa_1, q.opcionFalsa_2].filter(Boolean)),
-            correctAnswer: q.respuestaCorrecta,
-            category: q.categoria,
-          }));
-          setQuizQuestions(newQuestions);
-          setAskedQuestionIds(new Set(fetchedRawQuestions.map(q => q.id)));
-        } else {
-          console.error("No questions found at all.");
-          // Handle no questions case, e.g., redirect or show error
-        }
-
+        const newQuestions = picked.map(toQuizQuestion);
+        questionsRef.current = newQuestions;
+        setQuizQuestions(newQuestions);
+        const ids = new Set(picked.map((q) => q.id));
+        askedIdsRef.current = ids;
       } catch (error) {
-        console.error("Error initializing quiz: ", error);
+        console.error('Error initializing quiz:', error);
+        if (!cancelled) setLoadError('No se pudieron cargar las preguntas. Revisa tu conexión e inténtalo de nuevo.');
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
 
     initializeQuiz();
 
-    const storedHighScore = localStorage.getItem(`highScore_${category}_${mode}`);
-    if (storedHighScore) {
-      setHighScore(parseInt(storedHighScore, 10));
-    }
-  }, [category, mode, firestore, fetchQuestions]);
+    return () => {
+      cancelled = true;
+      clearAdvanceTimeout();
+    };
+  }, [category, mode, firestore, clearAdvanceTimeout, retryNonce]);
 
-  // Effect for fetching more questions in survival mode
+  // Survival mode: fetch more questions before the current batch runs out.
   useEffect(() => {
-    const shouldFetch = mode === 'survival' &&
-      !isFetchingMore &&
-      quizQuestions.length > 0 &&
-      quizQuestions.length - currentQuestionIndex <= SURVIVAL_FETCH_THRESHOLD;
+    if (mode !== 'survival' || isLoading || loadError) return;
+    const remaining = quizQuestions.length - currentQuestionIndex;
+    if (quizQuestions.length === 0 || remaining > SURVIVAL_FETCH_THRESHOLD) return;
+    if (fetchingMoreRef.current) return;
 
-    if (shouldFetch) {
-      setIsFetchingMore(true);
-      fetchQuestions(askedQuestionIds).then(newRawQuestions => {
-        if (newRawQuestions.length > 0) {
-          const newFormattedQuestions = newRawQuestions.map((q) => ({
-            id: q.id,
-            questionText: q.textoPregunta,
-            options: shuffleArray([q.respuestaCorrecta, q.opcionFalsa_1, q.opcionFalsa_2].filter(Boolean)),
-            correctAnswer: q.respuestaCorrecta,
-            category: q.categoria,
-          }));
-          setQuizQuestions(prev => [...prev, ...newFormattedQuestions]);
-          setAskedQuestionIds(prev => new Set([...prev, ...newRawQuestions.map(q => q.id)]));
-        }
+    fetchingMoreRef.current = true;
+    setIsFetchingMore(true);
+
+    const loadMore = async () => {
+      try {
+        const pool = await loadQuestions(firestore, category);
+        const newRaw = pickQuestions(pool, SURVIVAL_BATCH_SIZE, askedIdsRef.current);
+        if (newRaw.length === 0) return;
+
+        const formatted = newRaw.map(toQuizQuestion);
+        newRaw.forEach((q) => askedIdsRef.current.add(q.id));
+        questionsRef.current = [...questionsRef.current, ...formatted];
+        setQuizQuestions((prev) => [...prev, ...formatted]);
+      } catch (error) {
+        console.error('Error fetching more questions:', error);
+      } finally {
+        fetchingMoreRef.current = false;
         setIsFetchingMore(false);
-      });
-    }
-  }, [currentQuestionIndex, quizQuestions.length, mode, isFetchingMore, fetchQuestions, askedQuestionIds]);
+      }
+    };
 
+    loadMore();
+  }, [currentQuestionIndex, quizQuestions.length, mode, isLoading, loadError, firestore, category]);
+
+  // Countdown timer for the current question.
   useEffect(() => {
-    if (isAnswered || isLoading || quizQuestions.length === 0) return;
+    if (isAnswered || isLoading || loadError || quizQuestions.length === 0) return;
 
     if (timeLeft <= 0) {
-      handleAnswer(''); // Timeout counts as a wrong answer
+      handleAnswer(''); // Timeout counts as an unanswered (wrong) question
       return;
     }
 
-    const timer = setTimeout(() => {
-      if (!isAnswered) {
-        setTimeLeft(t => t - 1);
-      }
-    }, 1000);
-
+    const timer = setTimeout(() => setTimeLeft((t) => t - 1), 1000);
     return () => clearTimeout(timer);
-  }, [timeLeft, isAnswered, isLoading, quizQuestions.length, handleAnswer]);
+  }, [timeLeft, isAnswered, isLoading, loadError, quizQuestions.length, handleAnswer]);
 
-
-  if (isLoading || quizQuestions.length === 0) {
-    return <div className="flex h-screen w-full items-center justify-center"><Logo className="animate-pulse" /></div>;
-  }
-
+  // Safety net: if we somehow run out of questions while the game is active, finish it.
   const currentQuestion = quizQuestions[currentQuestionIndex];
-
-  if (!currentQuestion) {
-    // This can happen if survival runs out of questions or during final transition
-    if (!isFetchingMore && !isLoading) {
+  useEffect(() => {
+    if (!isLoading && !loadError && quizQuestions.length > 0 && !currentQuestion && !finishedRef.current) {
       endGame();
     }
-    return <div className="flex h-screen w-full items-center justify-center">Cargando siguiente ronda...</div>;
+  }, [isLoading, loadError, quizQuestions.length, currentQuestion, endGame]);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <Logo className="animate-pulse" />
+      </div>
+    );
   }
 
-  const progress = mode === 'fixed' ? ((currentQuestionIndex + 1) / quizQuestions.length) * 100 : 100;
+  if (loadError) {
+    return (
+      <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-6 text-center">
+        <p className="text-lg text-muted-foreground">{loadError}</p>
+        <div className="flex gap-3">
+          <Button onClick={() => setRetryNonce((n) => n + 1)} variant="outline">
+            <RefreshCw className="mr-2 h-4 w-4" />
+            Reintentar
+          </Button>
+          <Button asChild>
+            <Link href="/">Volver al inicio</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentQuestion) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <Logo className="animate-pulse" />
+      </div>
+    );
+  }
+
+  const progress =
+    mode === 'fixed'
+      ? ((currentQuestionIndex + 1) / quizQuestions.length) * 100
+      : (Math.max(0, timeLeft) / QUESTION_TIME) * 100;
 
   return (
     <div className="flex flex-col h-screen bg-background p-4 sm:p-6 md:p-8 font-body">
@@ -273,7 +351,7 @@ export default function QuizComponent() {
       <header className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-4">
         <div className="flex items-center gap-4 w-full sm:w-auto">
           <Link href="/" aria-label="Volver al menú principal">
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" aria-label="Volver al menú principal">
               <Home className="h-6 w-6" />
             </Button>
           </Link>
@@ -283,7 +361,7 @@ export default function QuizComponent() {
         <div className="flex items-center gap-4 sm:gap-6 text-sm sm:text-base font-semibold w-full sm:w-auto justify-around">
           <div className="flex items-center gap-2" title="Puntuación más alta">
             <Star className="h-5 w-5 text-yellow-400" />
-            <span>{highScore}</span>
+            <span>{Math.max(highScore, score)}</span>
           </div>
           <div className="flex items-center gap-2" title="Racha">
             <Flame className="h-5 w-5 text-accent" />
@@ -303,9 +381,9 @@ export default function QuizComponent() {
       <div className="mb-6">
         <div className="flex justify-between items-center mb-2 text-sm font-medium text-foreground/80">
           <span>{mode === 'fixed' ? `Pregunta ${currentQuestionIndex + 1} de ${quizQuestions.length}` : `Pregunta ${currentQuestionIndex + 1}`}</span>
-          <span>{timeLeft}s</span>
+          <span aria-live="off">{timeLeft}s</span>
         </div>
-        <Progress value={mode === 'fixed' ? progress : (timeLeft / QUESTION_TIME) * 100} className="h-3" />
+        <Progress value={progress} className="h-3" aria-label="Progreso de la pregunta" />
         <div className="text-center text-4xl font-bold font-headline text-primary mt-4">{score}</div>
       </div>
 
@@ -313,7 +391,7 @@ export default function QuizComponent() {
       <main className="flex-grow flex flex-col items-center justify-center text-center overflow-hidden">
         <AnimatePresence mode="wait">
           <motion.div
-            key={currentQuestion.id}
+            key={`${currentQuestion.id}-${currentQuestionIndex}`}
             initial={{ opacity: 0, x: 50 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -50 }}
@@ -343,6 +421,7 @@ export default function QuizComponent() {
                 key={option}
                 onClick={() => handleAnswer(option)}
                 disabled={isAnswered}
+                aria-pressed={selectedAnswer === option}
                 className={cn(
                   'h-auto min-h-[4rem] text-base whitespace-normal text-wrap justify-start p-4 text-left transition-all duration-300',
                   {

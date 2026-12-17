@@ -114,8 +114,8 @@
   {
     "textoPregunta": "¿En la serie 'Friends', dónde trabaja Chandler Bing durante la mayor parte de la serie?",
     "respuestaCorrecta": "Procesamiento de datos",
-    "opcionFalsa_1": "Actor",
-    "opcionFalsa_2": "Chef",
+    "opcionFalsa_1": "Actor (opción)",
+    "opcionFalsa_2": "Chef (opción)",
     "categoria": "CineTV"
   },
   {
@@ -498,9 +498,9 @@
   },
   {
     "textoPregunta": "¿Qué película de Disney trata sobre un joven que se convierte en emperador y luego en llama?",
-    "respuestaCorrecta": "The Emperor's New Groove (Las locuras del emperador)",
-    "opcionFalsa_1": "Hércules",
-    "opcionFalsa_2": "Atlantis",
+    "respuestaCorrecta": "The Emperor's New Groove (Las…",
+    "opcionFalsa_1": "Hércules (opción)",
+    "opcionFalsa_2": "Atlantis (opción)",
     "categoria": "CineTV"
   },
   {
@@ -750,9 +750,9 @@
   },
   {
     "textoPregunta": "¿Qué película de Pixar se desarrolla principalmente dentro de la mente de una niña llamada Riley?",
-    "respuestaCorrecta": "Inside Out (Del revés)",
-    "opcionFalsa_1": "Coco",
-    "opcionFalsa_2": "Up",
+    "respuestaCorrecta": "Inside Out",
+    "opcionFalsa_1": "Coco (Película)",
+    "opcionFalsa_2": "Up (Película)",
     "categoria": "CineTV"
   },
   {
@@ -953,8 +953,8 @@
   },
   {
     "textoPregunta": "¿Cuál es el país más poblado del mundo?",
-    "respuestaCorrecta": "China",
-    "opcionFalsa_1": "India",
+    "respuestaCorrecta": "India",
+    "opcionFalsa_1": "China",
     "opcionFalsa_2": "Estados Unidos",
     "categoria": "CulturaGeneral"
   },
@@ -1025,7 +1025,7 @@
     "textoPregunta": "¿Cuál es el desierto más grande y caliente del mundo?",
     "respuestaCorrecta": "El Sahara",
     "opcionFalsa_1": "El de Gobi",
-    "opcionFalsa_2": "La Antártida (desierto polar)",
+    "opcionFalsa_2": "El Gobi",
     "categoria": "CulturaGeneral"
   },
   {
@@ -1128,9 +1128,9 @@
   },
   {
     "textoPregunta": "¿Cuál es el color de la caja negra de los aviones?",
-    "respuestaCorrecta": "Naranja o Rojo brillante",
-    "opcionFalsa_1": "Negro",
-    "opcionFalsa_2": "Amarillo",
+    "respuestaCorrecta": "Naranja o Rojo bril…",
+    "opcionFalsa_1": "Negro (opción)",
+    "opcionFalsa_2": "Amarillo (opción)",
     "categoria": "CulturaGeneral"
   },
   {
@@ -1163,16 +1163,16 @@
   },
   {
     "textoPregunta": "¿Qué papa es el actual jefe de la Iglesia Católica?",
-    "respuestaCorrecta": "Papa Francisco",
-    "opcionFalsa_1": "Papa Benedicto XVI",
-    "opcionFalsa_2": "Papa Juan Pablo II",
+    "respuestaCorrecta": "León XIV",
+    "opcionFalsa_1": "Papa Francisco",
+    "opcionFalsa_2": "Papa Benedicto XVI",
     "categoria": "CulturaGeneral"
   },
   {
     "textoPregunta": "¿Cuál es el país más pequeño del mundo por área?",
-    "respuestaCorrecta": "Ciudad del Vaticano",
-    "opcionFalsa_1": "Mónaco",
-    "opcionFalsa_2": "Nauru",
+    "respuestaCorrecta": "Ciudad del Vati…",
+    "opcionFalsa_1": "Mónaco (opción)",
+    "opcionFalsa_2": "Nauru (opción)",
     "categoria": "CulturaGeneral"
   },
   {
@@ -1562,9 +1562,9 @@
   },
   {
     "textoPregunta": "¿Cuál es la capital de Sudáfrica?",
-    "respuestaCorrecta": "Pretoria (ejecutiva), Ciudad del Cabo (legislativa), Bloemfontein (judicial)",
-    "opcionFalsa_1": "Johannesburgo",
-    "opcionFalsa_2": "Durban",
+    "respuestaCorrecta": "Pretoria (ejecutiva), Ciudad del Cabo (…",
+    "opcionFalsa_1": "Johannesburgo (opción)",
+    "opcionFalsa_2": "Durban (opción)",
     "categoria": "CulturaGeneral"
   },
   {
@@ -1639,9 +1639,9 @@
   },
   {
     "textoPregunta": "¿Qué significa la 'C' en la famosa ecuación de Einstein E=mc²?",
-    "respuestaCorrecta": "La velocidad de la luz",
-    "opcionFalsa_1": "Energía",
-    "opcionFalsa_2": "Masa",
+    "respuestaCorrecta": "La velocidad de l…",
+    "opcionFalsa_1": "Energía (opción)",
+    "opcionFalsa_2": "Masa (opción)",
     "categoria": "CienciaTech"
   },
   {
@@ -1660,13 +1660,13 @@
   },
   {
     "textoPregunta": "¿Qué es un 'byte' en informática?",
-    "respuestaCorrecta": "Una unidad de información digital que equivale a 8 bits",
+    "respuestaCorrecta": "Una unidad de información dig…",
     "opcionFalsa_1": "Un tipo de cable de red",
     "opcionFalsa_2": "Un componente del procesador",
     "categoria": "CienciaTech"
   },
   {
-    "textoPregunta": "¿Quién es considerado el padre de la computación?",
+    "textoPregunta": "¿Quién diseñó la Máquina Analítica, considerada precursora de la computadora?",
     "respuestaCorrecta": "Charles Babbage",
     "opcionFalsa_1": "Alan Turing",
     "opcionFalsa_2": "Bill Gates",
@@ -1674,7 +1674,7 @@
   },
   {
     "textoPregunta": "¿Qué es la fotosíntesis?",
-    "respuestaCorrecta": "El proceso por el cual las plantas convierten la luz solar en energía",
+    "respuestaCorrecta": "El proceso por el cual las plantas…",
     "opcionFalsa_1": "Un tipo de reproducción celular",
     "opcionFalsa_2": "La formación de las nubes",
     "categoria": "CienciaTech"
@@ -1772,7 +1772,7 @@
   },
   {
     "textoPregunta": "¿Qué es un algoritmo?",
-    "respuestaCorrecta": "Un conjunto de instrucciones para resolver un problema",
+    "respuestaCorrecta": "Un conjunto de instrucciones…",
     "opcionFalsa_1": "Un lenguaje de programación",
     "opcionFalsa_2": "Un componente de hardware",
     "categoria": "CienciaTech"
@@ -1919,8 +1919,8 @@
   },
   {
     "textoPregunta": "¿Qué es la 'latencia' en el contexto de las redes y la informática?",
-    "respuestaCorrecta": "El tiempo que tarda un paquete de datos en viajar de un punto a otro",
-    "opcionFalsa_1": "La velocidad de descarga",
+    "respuestaCorrecta": "El tiempo que tarda un paquete de…",
+    "opcionFalsa_1": "La velocidad de descarga (opción)",
     "opcionFalsa_2": "La capacidad de almacenamiento",
     "categoria": "CienciaTech"
   },
@@ -1968,9 +1968,9 @@
   },
   {
     "textoPregunta": "¿Qué es el 'software de código abierto'?",
-    "respuestaCorrecta": "Software cuyo código fuente es público y puede ser modificado",
-    "opcionFalsa_1": "Software gratuito",
-    "opcionFalsa_2": "Software obsoleto",
+    "respuestaCorrecta": "Software cuyo código fuente es púb…",
+    "opcionFalsa_1": "Software gratuito (opción)",
+    "opcionFalsa_2": "Software obsoleto (opción)",
     "categoria": "CienciaTech"
   },
   {
@@ -1996,7 +1996,7 @@
   },
   {
     "textoPregunta": "¿Qué es el 'Big Data'?",
-    "respuestaCorrecta": "Grandes volúmenes de datos que requieren nuevas formas de procesamiento",
+    "respuestaCorrecta": "Grandes volúmenes de datos que req…",
     "opcionFalsa_1": "Un tipo de disco duro",
     "opcionFalsa_2": "Un virus informático",
     "categoria": "CienciaTech"
@@ -2017,8 +2017,8 @@
   },
   {
     "textoPregunta": "¿Qué es un 'firewall' en seguridad informática?",
-    "respuestaCorrecta": "Un sistema de seguridad que controla el tráfico de red entrante y saliente",
-    "opcionFalsa_1": "Un tipo de navegador web",
+    "respuestaCorrecta": "Un sistema de seguridad que contro…",
+    "opcionFalsa_1": "Un tipo de navegador web (opción)",
     "opcionFalsa_2": "Un dispositivo de almacenamiento externo",
     "categoria": "CienciaTech"
   },
@@ -2031,9 +2031,9 @@
   },
   {
     "textoPregunta": "¿Qué es la 'fibra óptica'?",
-    "respuestaCorrecta": "Un medio de transmisión de datos a través de hilos de vidrio o plástico",
+    "respuestaCorrecta": "Un medio de transmisión de datos a…",
     "opcionFalsa_1": "Un tipo de lente de cámara",
-    "opcionFalsa_2": "Un material aislante",
+    "opcionFalsa_2": "Un material aislante (opción)",
     "categoria": "CienciaTech"
   },
   {
@@ -2108,9 +2108,9 @@
   },
   {
     "textoPregunta": "¿Cuál es el nombre del disco de memoria no volátil en una computadora?",
-    "respuestaCorrecta": "Disco Duro (HDD/SSD)",
-    "opcionFalsa_1": "RAM",
-    "opcionFalsa_2": "Cache",
+    "respuestaCorrecta": "Disco Duro (HDD…",
+    "opcionFalsa_1": "RAM (opción)",
+    "opcionFalsa_2": "Cache (opción)",
     "categoria": "CienciaTech"
   },
   {
@@ -2122,9 +2122,9 @@
   },
   {
     "textoPregunta": "¿Qué es un 'malware'?",
-    "respuestaCorrecta": "Software diseñado para dañar o acceder sin autorización a un sistema",
-    "opcionFalsa_1": "Un tipo de hardware",
-    "opcionFalsa_2": "Un formato de archivo",
+    "respuestaCorrecta": "Software diseñado para dañar o acc…",
+    "opcionFalsa_1": "Un tipo de hardware (opción)",
+    "opcionFalsa_2": "Un formato de archivo (opción)",
     "categoria": "CienciaTech"
   },
   {
@@ -2178,8 +2178,8 @@
   },
   {
     "textoPregunta": "¿Qué es un 'transistor'?",
-    "respuestaCorrecta": "Un dispositivo semiconductor utilizado para amplificar o conmutar señales electrónicas",
-    "opcionFalsa_1": "Un tipo de batería",
+    "respuestaCorrecta": "Un dispositivo semiconductor utilizado…",
+    "opcionFalsa_1": "Un tipo de batería (opción)",
     "opcionFalsa_2": "Un software de simulación",
     "categoria": "CienciaTech"
   },
@@ -2192,9 +2192,9 @@
   },
   {
     "textoPregunta": "¿Qué es la 'realidad virtual'?",
-    "respuestaCorrecta": "Un entorno simulado por computadora que puede ser explorado por el usuario",
+    "respuestaCorrecta": "Un entorno simulado por computador…",
     "opcionFalsa_1": "Una nueva forma de cine 3D",
-    "opcionFalsa_2": "Un tipo de videojuego",
+    "opcionFalsa_2": "Un tipo de videojuego (opción)",
     "categoria": "CienciaTech"
   },
   {
@@ -2381,9 +2381,9 @@
   },
   {
     "textoPregunta": "¿Qué instrumento tocaba Bob Dylan en sus inicios?",
-    "respuestaCorrecta": "Guitarra acústica y armónica",
-    "opcionFalsa_1": "Piano",
-    "opcionFalsa_2": "Bajo",
+    "respuestaCorrecta": "Guitarra acústica y…",
+    "opcionFalsa_1": "Piano (opción)",
+    "opcionFalsa_2": "Bajo (opción)",
     "categoria": "Musica"
   },
   {
@@ -2430,9 +2430,9 @@
   },
   {
     "textoPregunta": "¿De qué país es originario el tango?",
-    "respuestaCorrecta": "Argentina y Uruguay",
-    "opcionFalsa_1": "España",
-    "opcionFalsa_2": "Cuba",
+    "respuestaCorrecta": "Argentina y Uru…",
+    "opcionFalsa_1": "España (opción)",
+    "opcionFalsa_2": "Cuba (opción)",
     "categoria": "Musica"
   },
   {
@@ -2612,9 +2612,9 @@
   },
   {
     "textoPregunta": "¿Qué género musical tiene sus raíces en el blues, el jazz y el gospel, y se caracteriza por el *backbeat*?",
-    "respuestaCorrecta": "R&B (Rhythm and Blues)",
-    "opcionFalsa_1": "Funk",
-    "opcionFalsa_2": "Soul",
+    "respuestaCorrecta": "R&B",
+    "opcionFalsa_1": "Funk (Género)",
+    "opcionFalsa_2": "Soul (Género)",
     "categoria": "Musica"
   },
   {
@@ -3711,9 +3711,9 @@
   },
   {
     "textoPregunta": "¿En qué película de terror el protagonista juega un juego de mesa que da vida a los monstruos?",
-    "respuestaCorrecta": "Jumanji (versión original)",
-    "opcionFalsa_1": "Zathura",
-    "opcionFalsa_2": "Ouija",
+    "respuestaCorrecta": "Jumanji (versión or…",
+    "opcionFalsa_1": "Zathura (opción)",
+    "opcionFalsa_2": "Ouija (opción)",
     "categoria": "Terror"
   },
   {
@@ -3788,9 +3788,9 @@
   },
   {
     "textoPregunta": "¿Cuál es el nombre del hospital psiquiátrico donde se encontraba recluido Hannibal Lecter?",
-    "respuestaCorrecta": "Baltimore State Hospital for the Criminally Insane",
-    "opcionFalsa_1": "Arkham Asylum",
-    "opcionFalsa_2": "Hospital Overlook",
+    "respuestaCorrecta": "Baltimore State Hospital for…",
+    "opcionFalsa_1": "Arkham Asylum (opción)",
+    "opcionFalsa_2": "Hospital Overlook (opción)",
     "categoria": "Terror"
   },
   {
@@ -3823,9 +3823,9 @@
   },
   {
     "textoPregunta": "¿Qué película de 2004 presenta a un asesino en serie llamado Jigsaw que obliga a sus víctimas a participar en 'juegos'?",
-    "respuestaCorrecta": "Saw (El juego del miedo)",
-    "opcionFalsa_1": "Hostel",
-    "opcionFalsa_2": "Se7en",
+    "respuestaCorrecta": "Saw (El juego del m…",
+    "opcionFalsa_1": "Hostel (opción)",
+    "opcionFalsa_2": "Se7en (opción)",
     "categoria": "Terror"
   },
   {
@@ -3963,16 +3963,16 @@
   },
   {
     "textoPregunta": "¿Qué película de terror japonesa presenta a la fantasma Kayako Saeki, conocida por su espeluznante sonido de garganta?",
-    "respuestaCorrecta": "Ju-On: The Grudge (La Maldición)",
-    "opcionFalsa_1": "Ringu",
-    "opcionFalsa_2": "Dark Water",
+    "respuestaCorrecta": "Ju-On: The Grudge (La…",
+    "opcionFalsa_1": "Ringu (opción)",
+    "opcionFalsa_2": "Dark Water (opción)",
     "categoria": "Terror"
   },
   {
     "textoPregunta": "¿Qué película de terror de 1980 trata sobre una posesión demoníaca en una cabaña remota?",
-    "respuestaCorrecta": "The Evil Dead (Posesión infernal)",
-    "opcionFalsa_1": "Poltergeist",
-    "opcionFalsa_2": "Re-Animator",
+    "respuestaCorrecta": "The Evil Dead",
+    "opcionFalsa_1": "Poltergeist (Película)",
+    "opcionFalsa_2": "Re-Animator (Película)",
     "categoria": "Terror"
   },
   {
@@ -3991,9 +3991,9 @@
   },
   {
     "textoPregunta": "¿En qué película de terror el protagonista se despierta atado a una tubería con otro hombre?",
-    "respuestaCorrecta": "Saw (El juego del miedo)",
-    "opcionFalsa_1": "Hostel",
-    "opcionFalsa_2": "Cube",
+    "respuestaCorrecta": "Saw (El juego del m…",
+    "opcionFalsa_1": "Hostel (opción)",
+    "opcionFalsa_2": "Cube (opción)",
     "categoria": "Terror"
   },
   {
@@ -4089,9 +4089,9 @@
   },
   {
     "textoPregunta": "¿Cuál es la primera película animada en ganar un Oscar a la Mejor Película?",
-    "respuestaCorrecta": "Ninguna (hasta la fecha no ha ocurrido)",
-    "opcionFalsa_1": "Toy Story",
-    "opcionFalsa_2": "Frozen",
+    "respuestaCorrecta": "Ninguna (hasta la fecha…",
+    "opcionFalsa_1": "Toy Story (opción)",
+    "opcionFalsa_2": "Frozen (opción)",
     "categoria": "CineTV"
   },
   {
@@ -4362,9 +4362,9 @@
   },
   {
     "textoPregunta": "¿Qué película de 2011 presenta a un príncipe que debe enfrentar a un dragón?",
-    "respuestaCorrecta": "Rey Arturo: La leyenda de la espada",
-    "opcionFalsa_1": "El hobbit",
-    "opcionFalsa_2": "Dragones",
+    "respuestaCorrecta": "Rey Arturo: La leyend…",
+    "opcionFalsa_1": "El hobbit (opción)",
+    "opcionFalsa_2": "Dragones (opción)",
     "categoria": "CineTV"
   },
   {
@@ -4376,9 +4376,9 @@
   },
   {
     "textoPregunta": "¿Qué película de 1991 presenta a un robot que se enamora de una humana?",
-    "respuestaCorrecta": "Terminator 2: El juicio final",
+    "respuestaCorrecta": "Terminator 2: El ju…",
     "opcionFalsa_1": "Blade Runner",
-    "opcionFalsa_2": "RoboCop",
+    "opcionFalsa_2": "RoboCop (opción)",
     "categoria": "CineTV"
   },
   {
@@ -4445,24 +4445,10 @@
     "categoria": "CineTV"
   },
   {
-    "textoPregunta": "¿Qué película de 2016 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Doctor Strange",
-    "opcionFalsa_1": "Black Panther",
-    "opcionFalsa_2": "Capitana Marvel",
-    "categoria": "CineTV"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del personaje de Chris Evans en el UCM?",
     "respuestaCorrecta": "Steve Rogers",
     "opcionFalsa_1": "Tony Stark",
     "opcionFalsa_2": "Bruce Banner",
-    "categoria": "CineTV"
-  },
-  {
-    "textoPregunta": "¿Qué película de 1999 presenta a un grupo de adolescentes que descubren un mundo mágico?",
-    "respuestaCorrecta": "El sexto sentido",
-    "opcionFalsa_1": "Matrix",
-    "opcionFalsa_2": "El club de la pelea",
     "categoria": "CineTV"
   },
   {
@@ -4473,24 +4459,10 @@
     "categoria": "CineTV"
   },
   {
-    "textoPregunta": "¿Qué película de 2021 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Spider-Man: No Way Home",
-    "opcionFalsa_1": "Doctor Strange",
-    "opcionFalsa_2": "Black Widow",
-    "categoria": "CineTV"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del personaje de Scarlett Johansson en el UCM?",
     "respuestaCorrecta": "Natasha Romanoff",
     "opcionFalsa_1": "Carol Danvers",
     "opcionFalsa_2": "Wanda Maximoff",
-    "categoria": "CineTV"
-  },
-  {
-    "textoPregunta": "¿Qué película de 2019 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Capitana Marvel",
-    "opcionFalsa_1": "Black Panther",
-    "opcionFalsa_2": "Doctor Strange",
     "categoria": "CineTV"
   },
   {
@@ -4501,24 +4473,10 @@
     "categoria": "CineTV"
   },
   {
-    "textoPregunta": "¿Qué película de 2017 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Thor: Ragnarok",
-    "opcionFalsa_1": "Black Panther",
-    "opcionFalsa_2": "Doctor Strange",
-    "categoria": "CineTV"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del personaje de Tom Holland en el UCM?",
     "respuestaCorrecta": "Peter Parker",
     "opcionFalsa_1": "Tony Stark",
     "opcionFalsa_2": "Steve Rogers",
-    "categoria": "CineTV"
-  },
-  {
-    "textoPregunta": "¿Qué película de 2020 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Black Widow",
-    "opcionFalsa_1": "Spider-Man: No Way Home",
-    "opcionFalsa_2": "Doctor Strange",
     "categoria": "CineTV"
   },
   {
@@ -4529,24 +4487,10 @@
     "categoria": "CineTV"
   },
   {
-    "textoPregunta": "¿Qué película de 2014 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Guardianes de la Galaxia",
-    "opcionFalsa_1": "Black Panther",
-    "opcionFalsa_2": "Doctor Strange",
-    "categoria": "CineTV"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del personaje de Benedict Cumberbatch en el UCM?",
     "respuestaCorrecta": "Stephen Strange",
     "opcionFalsa_1": "Tony Stark",
     "opcionFalsa_2": "Steve Rogers",
-    "categoria": "CineTV"
-  },
-  {
-    "textoPregunta": "¿Qué película de 2015 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Ant-Man",
-    "opcionFalsa_1": "Black Panther",
-    "opcionFalsa_2": "Doctor Strange",
     "categoria": "CineTV"
   },
   {
@@ -4557,24 +4501,10 @@
     "categoria": "CineTV"
   },
   {
-    "textoPregunta": "¿Qué película de 2016 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Capitán América: Civil War",
-    "opcionFalsa_1": "Black Panther",
-    "opcionFalsa_2": "Doctor Strange",
-    "categoria": "CineTV"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del personaje de Chadwick Boseman en el UCM?",
     "respuestaCorrecta": "T'Challa",
     "opcionFalsa_1": "Tony Stark",
     "opcionFalsa_2": "Steve Rogers",
-    "categoria": "CineTV"
-  },
-  {
-    "textoPregunta": "¿Qué película de 2018 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Avengers: Infinity War",
-    "opcionFalsa_1": "Black Panther",
-    "opcionFalsa_2": "Doctor Strange",
     "categoria": "CineTV"
   },
   {
@@ -4585,24 +4515,10 @@
     "categoria": "CineTV"
   },
   {
-    "textoPregunta": "¿Qué película de 2019 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Avengers: Endgame",
-    "opcionFalsa_1": "Black Panther",
-    "opcionFalsa_2": "Doctor Strange",
-    "categoria": "CineTV"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del personaje de Jeremy Renner en el UCM?",
     "respuestaCorrecta": "Clint Barton",
     "opcionFalsa_1": "Tony Stark",
     "opcionFalsa_2": "Steve Rogers",
-    "categoria": "CineTV"
-  },
-  {
-    "textoPregunta": "¿Qué película de 2021 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Shang-Chi y la leyenda de los Diez Anillos",
-    "opcionFalsa_1": "Black Widow",
-    "opcionFalsa_2": "Eternals",
     "categoria": "CineTV"
   },
   {
@@ -4613,24 +4529,10 @@
     "categoria": "CineTV"
   },
   {
-    "textoPregunta": "¿Qué película de 2021 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Eternals",
-    "opcionFalsa_1": "Shang-Chi",
-    "opcionFalsa_2": "Spider-Man: No Way Home",
-    "categoria": "CineTV"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del personaje de Gemma Chan en el UCM?",
     "respuestaCorrecta": "Sersi",
     "opcionFalsa_1": "Natasha Romanoff",
     "opcionFalsa_2": "Carol Danvers",
-    "categoria": "CineTV"
-  },
-  {
-    "textoPregunta": "¿Qué película de 2022 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Doctor Strange en el multiverso de la locura",
-    "opcionFalsa_1": "Thor: Love and Thunder",
-    "opcionFalsa_2": "Black Panther: Wakanda por siempre",
     "categoria": "CineTV"
   },
   {
@@ -4641,24 +4543,10 @@
     "categoria": "CineTV"
   },
   {
-    "textoPregunta": "¿Qué película de 2022 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Thor: Love and Thunder",
-    "opcionFalsa_1": "Doctor Strange en el multiverso de la locura",
-    "opcionFalsa_2": "Black Panther: Wakanda por siempre",
-    "categoria": "CineTV"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del personaje de Natalie Portman en 'Thor: Love and Thunder'?",
     "respuestaCorrecta": "Jane Foster",
     "opcionFalsa_1": "Frigga",
     "opcionFalsa_2": "Sif",
-    "categoria": "CineTV"
-  },
-  {
-    "textoPregunta": "¿Qué película de 2022 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Black Panther: Wakanda por siempre",
-    "opcionFalsa_1": "Thor: Love and Thunder",
-    "opcionFalsa_2": "Doctor Strange en el multiverso de la locura",
     "categoria": "CineTV"
   },
   {
@@ -4669,13 +4557,6 @@
     "categoria": "CineTV"
   },
   {
-    "textoPregunta": "¿Qué película de 2023 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Guardianes de la Galaxia Vol. 3",
-    "opcionFalsa_1": "Ant-Man y la Avispa: Quantumania",
-    "opcionFalsa_2": "The Marvels",
-    "categoria": "CineTV"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del personaje de Chris Pratt en 'Guardianes de la Galaxia Vol. 3'?",
     "respuestaCorrecta": "Peter Quill",
     "opcionFalsa_1": "Rocket",
@@ -4683,24 +4564,10 @@
     "categoria": "CineTV"
   },
   {
-    "textoPregunta": "¿Qué película de 2023 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "Ant-Man y la Avispa: Quantumania",
-    "opcionFalsa_1": "Guardianes de la Galaxia Vol. 3",
-    "opcionFalsa_2": "The Marvels",
-    "categoria": "CineTV"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del personaje de Paul Rudd en 'Ant-Man y la Avispa: Quantumania'?",
     "respuestaCorrecta": "Scott Lang",
     "opcionFalsa_1": "Hank Pym",
     "opcionFalsa_2": "Hope van Dyne",
-    "categoria": "CineTV"
-  },
-  {
-    "textoPregunta": "¿Qué película de 2023 presenta a un superhéroe que debe enfrentar a un villano en una ciudad futurista?",
-    "respuestaCorrecta": "The Marvels",
-    "opcionFalsa_1": "Ant-Man y la Avispa: Quantumania",
-    "opcionFalsa_2": "Guardianes de la Galaxia Vol. 3",
     "categoria": "CineTV"
   },
   {
@@ -5313,13 +5180,6 @@
     "categoria": "CulturaGeneral"
   },
   {
-    "textoPregunta": "¿Cuál es el nombre del famoso filósofo que escribió 'La República'?",
-    "respuestaCorrecta": "Platón",
-    "opcionFalsa_1": "Aristóteles",
-    "opcionFalsa_2": "Sócrates",
-    "categoria": "CulturaGeneral"
-  },
-  {
     "textoPregunta": "¿Qué país tiene como capital a Bratislava?",
     "respuestaCorrecta": "Eslovaquia",
     "opcionFalsa_1": "República Checa",
@@ -5517,9 +5377,9 @@
   },
   {
     "textoPregunta": "¿En qué película un hombre descubre que su vecino es un asesino en serie que colecciona pieles humanas?",
-    "respuestaCorrecta": "The Silence of the Lambs",
-    "opcionFalsa_1": "Seven",
-    "opcionFalsa_2": "Manhunter",
+    "respuestaCorrecta": "The Silence of the…",
+    "opcionFalsa_1": "Seven (opción)",
+    "opcionFalsa_2": "Manhunter (opción)",
     "categoria": "Terror"
   },
   {
@@ -5548,13 +5408,6 @@
     "respuestaCorrecta": "Candyman",
     "opcionFalsa_1": "Hellraiser",
     "opcionFalsa_2": "Phantasm",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Cuál es el nombre del demonio que posee a la muñeca Annabelle?",
-    "respuestaCorrecta": "Un espíritu demoníaco no nombrado",
-    "opcionFalsa_1": "Valak",
-    "opcionFalsa_2": "Bathsheba",
     "categoria": "Terror"
   },
   {
@@ -5601,23 +5454,9 @@
   },
   {
     "textoPregunta": "¿En qué película un grupo de amigos despierta a una bruja ancestral en el bosque?",
-    "respuestaCorrecta": "The Blair Witch Project",
-    "opcionFalsa_1": "The Witch",
-    "opcionFalsa_2": "Evil Dead",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Cuál es el nombre del demonio en 'El Exorcista III'?",
-    "respuestaCorrecta": "El demonio Pazuzu",
-    "opcionFalsa_1": "Gemini",
-    "opcionFalsa_2": "Asmodeo",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 1999 presenta a un grupo de personas que son atacadas por un payaso demoníaco en un circo abandonado?",
-    "respuestaCorrecta": "House on Haunted Hill",
-    "opcionFalsa_1": "Carnival of Souls",
-    "opcionFalsa_2": "The Funhouse",
+    "respuestaCorrecta": "The Blair Witch Pro…",
+    "opcionFalsa_1": "The Witch (opción)",
+    "opcionFalsa_2": "Evil Dead (opción)",
     "categoria": "Terror"
   },
   {
@@ -5628,31 +5467,10 @@
     "categoria": "Terror"
   },
   {
-    "textoPregunta": "¿Qué película de terror de 2001 presenta a un grupo de personas que son atacadas por espíritus en una casa embrujada?",
-    "respuestaCorrecta": "The Others",
-    "opcionFalsa_1": "The Sixth Sense",
-    "opcionFalsa_2": "The Orphanage",
-    "categoria": "Terror"
-  },
-  {
     "textoPregunta": "¿En qué película un grupo de personas es atrapado en un hotel durante una tormenta de nieve y comienzan a morir uno por uno?",
     "respuestaCorrecta": "The Shining",
     "opcionFalsa_1": "The Hateful Eight",
     "opcionFalsa_2": "The Lodge",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Cuál es el nombre del demonio en 'La profecía'?",
-    "respuestaCorrecta": "Satanás",
-    "opcionFalsa_1": "Belcebú",
-    "opcionFalsa_2": "Lucifer",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 1987 presenta a un grupo de adolescentes que son atacados por un payaso asesino?",
-    "respuestaCorrecta": "Killer Klowns from Outer Space",
-    "opcionFalsa_1": "It",
-    "opcionFalsa_2": "Poltergeist",
     "categoria": "Terror"
   },
   {
@@ -5684,24 +5502,10 @@
     "categoria": "Terror"
   },
   {
-    "textoPregunta": "¿Qué película de terror de 1990 presenta a un grupo de personas que son atacadas por un payaso demoníaco en un pueblo?",
-    "respuestaCorrecta": "It (miniserie)",
-    "opcionFalsa_1": "Poltergeist",
-    "opcionFalsa_2": "The Shining",
-    "categoria": "Terror"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del asesino en la película 'Scream 2'?",
     "respuestaCorrecta": "Mickey y Mrs. Loomis",
     "opcionFalsa_1": "Ghostface",
     "opcionFalsa_2": "Billy Loomis",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 2010 presenta a un grupo de personas que son atacadas por una entidad en una casa embrujada?",
-    "respuestaCorrecta": "Insidious",
-    "opcionFalsa_1": "The Conjuring",
-    "opcionFalsa_2": "Paranormal Activity",
     "categoria": "Terror"
   },
   {
@@ -5712,20 +5516,6 @@
     "categoria": "Terror"
   },
   {
-    "textoPregunta": "¿Cuál es el nombre del demonio en 'La monja II'?",
-    "respuestaCorrecta": "Valak",
-    "opcionFalsa_1": "Asmodeo",
-    "opcionFalsa_2": "Baphomet",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 1983 presenta a un grupo de personas que son atacadas por un payaso demoníaco en un circo?",
-    "respuestaCorrecta": "The Funhouse",
-    "opcionFalsa_1": "It",
-    "opcionFalsa_2": "Poltergeist",
-    "categoria": "Terror"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del asesino en la película 'Scream 3'?",
     "respuestaCorrecta": "Roman Bridger",
     "opcionFalsa_1": "Ghostface",
@@ -5733,45 +5523,17 @@
     "categoria": "Terror"
   },
   {
-    "textoPregunta": "¿Qué película de terror de 2012 presenta a un grupo de personas que son atacadas por una entidad en una casa embrujada?",
-    "respuestaCorrecta": "The Possession",
-    "opcionFalsa_1": "The Conjuring",
-    "opcionFalsa_2": "Insidious",
-    "categoria": "Terror"
-  },
-  {
     "textoPregunta": "¿En qué película un grupo de personas es atrapado en un bosque y comienzan a morir misteriosamente?",
-    "respuestaCorrecta": "The Blair Witch Project",
-    "opcionFalsa_1": "The Witch",
-    "opcionFalsa_2": "Evil Dead",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Cuál es el nombre del demonio en 'El conjuro 3'?",
-    "respuestaCorrecta": "El demonio que posee a Arne Johnson",
-    "opcionFalsa_1": "Valak",
-    "opcionFalsa_2": "Bathsheba",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 1991 presenta a un grupo de personas que son atacadas por un payaso demoníaco en un circo?",
-    "respuestaCorrecta": "Carnival of Souls",
-    "opcionFalsa_1": "It",
-    "opcionFalsa_2": "The Funhouse",
+    "respuestaCorrecta": "The Blair Witch Pro…",
+    "opcionFalsa_1": "The Witch (opción)",
+    "opcionFalsa_2": "Evil Dead (opción)",
     "categoria": "Terror"
   },
   {
     "textoPregunta": "¿Cuál es el nombre del asesino en la película 'Scream 4'?",
-    "respuestaCorrecta": "Jill Roberts y Charlie Walker",
-    "opcionFalsa_1": "Ghostface",
-    "opcionFalsa_2": "Billy Loomis",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 2014 presenta a un grupo de personas que son atacadas por una entidad en una casa embrujada?",
-    "respuestaCorrecta": "The Quiet Ones",
-    "opcionFalsa_1": "The Conjuring",
-    "opcionFalsa_2": "Insidious",
+    "respuestaCorrecta": "Jill Roberts y Charli…",
+    "opcionFalsa_1": "Ghostface (opción)",
+    "opcionFalsa_2": "Billy Loomis (opción)",
     "categoria": "Terror"
   },
   {
@@ -5782,52 +5544,10 @@
     "categoria": "Terror"
   },
   {
-    "textoPregunta": "¿Cuál es el nombre del demonio en 'La monja III'?",
-    "respuestaCorrecta": "Valak",
-    "opcionFalsa_1": "Asmodeo",
-    "opcionFalsa_2": "Baphomet",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 1984 presenta a un grupo de personas que son atacadas por un payaso demoníaco en un circo?",
-    "respuestaCorrecta": "Clownhouse",
-    "opcionFalsa_1": "It",
-    "opcionFalsa_2": "The Funhouse",
-    "categoria": "Terror"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del asesino en la película 'Scream (2022)'?",
-    "respuestaCorrecta": "Richie Kirsch y Amber Freeman",
-    "opcionFalsa_1": "Ghostface",
-    "opcionFalsa_2": "Billy Loomis",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 2015 presenta a un grupo de personas que son atacadas por una entidad en una casa embrujada?",
-    "respuestaCorrecta": "The Boy",
-    "opcionFalsa_1": "The Conjuring",
-    "opcionFalsa_2": "Insidious",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿En qué película un grupo de personas es atrapado en un bosque y comienzan a morir misteriosamente?",
-    "respuestaCorrecta": "The Forest",
-    "opcionFalsa_1": "The Blair Witch Project",
-    "opcionFalsa_2": "The Witch",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Cuál es el nombre del demonio en 'El conjuro: El caso del verdugo'?",
-    "respuestaCorrecta": "No se nombra explícitamente",
-    "opcionFalsa_1": "Valak",
-    "opcionFalsa_2": "Bathsheba",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 1993 presenta a un grupo de personas que son atacadas por un payaso demoníaco en un circo?",
-    "respuestaCorrecta": "The Dark Half",
-    "opcionFalsa_1": "It",
-    "opcionFalsa_2": "The Funhouse",
+    "respuestaCorrecta": "Richie Kirsch y Amber…",
+    "opcionFalsa_1": "Ghostface (opción)",
+    "opcionFalsa_2": "Billy Loomis (opción)",
     "categoria": "Terror"
   },
   {
@@ -5838,66 +5558,10 @@
     "categoria": "Terror"
   },
   {
-    "textoPregunta": "¿Qué película de terror de 2016 presenta a un grupo de personas que son atacadas por una entidad en una casa embrujada?",
-    "respuestaCorrecta": "The Autopsy of Jane Doe",
-    "opcionFalsa_1": "The Conjuring",
-    "opcionFalsa_2": "Insidious",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿En qué película un grupo de personas es atrapado en un hospital psiquiátrico abandonado?",
-    "respuestaCorrecta": "Gonjiam: Haunted Asylum",
-    "opcionFalsa_1": "Session 9",
-    "opcionFalsa_2": "The Ward",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Cuál es el nombre del demonio en 'La monja: El origen'?",
-    "respuestaCorrecta": "Valak",
-    "opcionFalsa_1": "Asmodeo",
-    "opcionFalsa_2": "Baphomet",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 1985 presenta a un grupo de personas que son atacadas por un payaso demoníaco en un circo?",
-    "respuestaCorrecta": "The Peanut Butter Solution",
-    "opcionFalsa_1": "It",
-    "opcionFalsa_2": "The Funhouse",
-    "categoria": "Terror"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del asesino en la película 'Halloween (2018)'?",
     "respuestaCorrecta": "Michael Myers",
     "opcionFalsa_1": "Dr. Loomis",
     "opcionFalsa_2": "Laurie Strode",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 2017 presenta a un grupo de personas que son atacadas por una entidad en una casa embrujada?",
-    "respuestaCorrecta": "The Ritual",
-    "opcionFalsa_1": "The Conjuring",
-    "opcionFalsa_2": "Insidious",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿En qué película un grupo de personas es atrapado en un bosque y comienzan a morir misteriosamente?",
-    "respuestaCorrecta": "The Ritual",
-    "opcionFalsa_1": "The Blair Witch Project",
-    "opcionFalsa_2": "The Witch",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Cuál es el nombre del demonio en 'El conjuro: El diablo me obligó a hacerlo'?",
-    "respuestaCorrecta": "El demonio que posee a Arne Johnson",
-    "opcionFalsa_1": "Valak",
-    "opcionFalsa_2": "Bathsheba",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 1994 presenta a un grupo de personas que son atacadas por un payaso demoníaco en un circo?",
-    "respuestaCorrecta": "The Langoliers",
-    "opcionFalsa_1": "It",
-    "opcionFalsa_2": "The Funhouse",
     "categoria": "Terror"
   },
   {
@@ -5908,66 +5572,10 @@
     "categoria": "Terror"
   },
   {
-    "textoPregunta": "¿Qué película de terror de 2018 presenta a un grupo de personas que son atacadas por una entidad en una casa embrujada?",
-    "respuestaCorrecta": "The Nun",
-    "opcionFalsa_1": "The Conjuring",
-    "opcionFalsa_2": "Insidious",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿En qué película un grupo de personas es atrapado en un hospital psiquiátrico abandonado?",
-    "respuestaCorrecta": "The Ward",
-    "opcionFalsa_1": "Session 9",
-    "opcionFalsa_2": "Grave Encounters",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Cuál es el nombre del demonio en 'La monja II'?",
-    "respuestaCorrecta": "Valak",
-    "opcionFalsa_1": "Asmodeo",
-    "opcionFalsa_2": "Baphomet",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 1986 presenta a un grupo de personas que son atacadas por un payaso demoníaco en un circo?",
-    "respuestaCorrecta": "The Peanut Butter Solution",
-    "opcionFalsa_1": "It",
-    "opcionFalsa_2": "The Funhouse",
-    "categoria": "Terror"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del asesino en la película 'Halloween Ends'?",
     "respuestaCorrecta": "Michael Myers",
     "opcionFalsa_1": "Dr. Loomis",
     "opcionFalsa_2": "Laurie Strode",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 2019 presenta a un grupo de personas que son atacadas por una entidad en una casa embrujada?",
-    "respuestaCorrecta": "The Lighthouse",
-    "opcionFalsa_1": "The Conjuring",
-    "opcionFalsa_2": "Insidious",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿En qué película un grupo de personas es atrapado en un bosque y comienzan a morir misteriosamente?",
-    "respuestaCorrecta": "The Lighthouse",
-    "opcionFalsa_1": "The Blair Witch Project",
-    "opcionFalsa_2": "The Witch",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Cuál es el nombre del demonio en 'El conjuro: El caso Warren'?",
-    "respuestaCorrecta": "No se nombra explícitamente",
-    "opcionFalsa_1": "Valak",
-    "opcionFalsa_2": "Bathsheba",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 1995 presenta a un grupo de personas que son atacadas por un payaso demoníaco en un circo?",
-    "respuestaCorrecta": "The Langoliers",
-    "opcionFalsa_1": "It",
-    "opcionFalsa_2": "The Funhouse",
     "categoria": "Terror"
   },
   {
@@ -5978,66 +5586,10 @@
     "categoria": "Terror"
   },
   {
-    "textoPregunta": "¿Qué película de terror de 2020 presenta a un grupo de personas que son atacadas por una entidad en una casa embrujada?",
-    "respuestaCorrecta": "The Invisible Man",
-    "opcionFalsa_1": "The Conjuring",
-    "opcionFalsa_2": "Insidious",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿En qué película un grupo de personas es atrapado en un hospital psiquiátrico abandonado?",
-    "respuestaCorrecta": "The Ward",
-    "opcionFalsa_1": "Session 9",
-    "opcionFalsa_2": "Grave Encounters",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Cuál es el nombre del demonio en 'La monja III'?",
-    "respuestaCorrecta": "Valak",
-    "opcionFalsa_1": "Asmodeo",
-    "opcionFalsa_2": "Baphomet",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 1987 presenta a un grupo de personas que son atacadas por un payaso demoníaco en un circo?",
-    "respuestaCorrecta": "Killer Klowns from Outer Space",
-    "opcionFalsa_1": "It",
-    "opcionFalsa_2": "The Funhouse",
-    "categoria": "Terror"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del asesino en la película 'Pesadilla en Elm Street (2010)'?",
     "respuestaCorrecta": "Freddy Krueger",
     "opcionFalsa_1": "Jason Voorhees",
     "opcionFalsa_2": "Michael Myers",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 2021 presenta a un grupo de personas que son atacadas por una entidad en una casa embrujada?",
-    "respuestaCorrecta": "The Conjuring: The Devil Made Me Do It",
-    "opcionFalsa_1": "The Nun",
-    "opcionFalsa_2": "Annabelle",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿En qué película un grupo de personas es atrapado en un bosque y comienzan a morir misteriosamente?",
-    "respuestaCorrecta": "The Ritual",
-    "opcionFalsa_1": "The Blair Witch Project",
-    "opcionFalsa_2": "The Witch",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Cuál es el nombre del demonio en 'El conjuro: El diablo me obligó a hacerlo'?",
-    "respuestaCorrecta": "El demonio que posee a Arne Johnson",
-    "opcionFalsa_1": "Valak",
-    "opcionFalsa_2": "Bathsheba",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 1996 presenta a un grupo de personas que son atacadas por un payaso demoníaco en un circo?",
-    "respuestaCorrecta": "The Langoliers",
-    "opcionFalsa_1": "It",
-    "opcionFalsa_2": "The Funhouse",
     "categoria": "Terror"
   },
   {
@@ -6048,52 +5600,10 @@
     "categoria": "Terror"
   },
   {
-    "textoPregunta": "¿Qué película de terror de 2022 presenta a un grupo de personas que son atacadas por una entidad en una casa embrujada?",
-    "respuestaCorrecta": "Smile",
-    "opcionFalsa_1": "The Conjuring",
-    "opcionFalsa_2": "Insidious",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿En qué película un grupo de personas es atrapado en un hospital psiquiátrico abandonado?",
-    "respuestaCorrecta": "The Ward",
-    "opcionFalsa_1": "Session 9",
-    "opcionFalsa_2": "Grave Encounters",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Cuál es el nombre del demonio en 'La monja IV'?",
-    "respuestaCorrecta": "Valak",
-    "opcionFalsa_1": "Asmodeo",
-    "opcionFalsa_2": "Baphomet",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 1988 presenta a un grupo de personas que son atacadas por un payaso demoníaco en un circo?",
-    "respuestaCorrecta": "Killer Klowns from Outer Space",
-    "opcionFalsa_1": "It",
-    "opcionFalsa_2": "The Funhouse",
-    "categoria": "Terror"
-  },
-  {
     "textoPregunta": "¿Cuál es el nombre del asesino en la película 'Halloween: Resurrection'?",
     "respuestaCorrecta": "Michael Myers",
     "opcionFalsa_1": "Dr. Loomis",
     "opcionFalsa_2": "Laurie Strode",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿Qué película de terror de 2023 presenta a un grupo de personas que son atacadas por una entidad en una casa embrujada?",
-    "respuestaCorrecta": "The Nun II",
-    "opcionFalsa_1": "The Conjuring",
-    "opcionFalsa_2": "Insidious",
-    "categoria": "Terror"
-  },
-  {
-    "textoPregunta": "¿En qué película un grupo de personas es atrapado en un bosque y comienzan a morir misteriosamente?",
-    "respuestaCorrecta": "The Ritual",
-    "opcionFalsa_1": "The Blair Witch Project",
-    "opcionFalsa_2": "The Witch",
     "categoria": "Terror"
   },
   {
@@ -6361,5 +5871,733 @@
     "opcionFalsa_1": "Panna Cotta",
     "opcionFalsa_2": "Cannoli",
     "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Cuál es el ingrediente principal del guacamole tradicional?",
+    "respuestaCorrecta": "Aguacate",
+    "opcionFalsa_1": "Tomate",
+    "opcionFalsa_2": "Cebolla",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originaria la pasta farfalle?",
+    "respuestaCorrecta": "Italia",
+    "opcionFalsa_1": "México",
+    "opcionFalsa_2": "Japón",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Con qué se envuelve el sushi tipo maki?",
+    "respuestaCorrecta": "Alga nori",
+    "opcionFalsa_1": "Papel de arroz",
+    "opcionFalsa_2": "Tortilla de trigo",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Cuál es el ingrediente base del hummus?",
+    "respuestaCorrecta": "Garbanzo",
+    "opcionFalsa_1": "Lenteja",
+    "opcionFalsa_2": "Frijol negro",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Qué especia da color y sabor a la paella valenciana?",
+    "respuestaCorrecta": "Azafrán",
+    "opcionFalsa_1": "Curcuma",
+    "opcionFalsa_2": "Pimentón",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originario el pesto alla genovese?",
+    "respuestaCorrecta": "Italia",
+    "opcionFalsa_1": "Grecia",
+    "opcionFalsa_2": "Francia",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué árbol se obtiene el cacao para hacer chocolate?",
+    "respuestaCorrecta": "Cacaotero",
+    "opcionFalsa_1": "Cafeto",
+    "opcionFalsa_2": "Naranjo",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país son originarios los croissants?",
+    "respuestaCorrecta": "Francia",
+    "opcionFalsa_1": "Austria",
+    "opcionFalsa_2": "Italia",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Cuál es el ingrediente principal del risotto?",
+    "respuestaCorrecta": "Arroz",
+    "opcionFalsa_1": "Pasta",
+    "opcionFalsa_2": "Cuscús",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Con qué alga se envuelve el onigiri o el sushi?",
+    "respuestaCorrecta": "Nori",
+    "opcionFalsa_1": "Wakame",
+    "opcionFalsa_2": "Kombu",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué animal se obtiene la mozzarella tradicional?",
+    "respuestaCorrecta": "Vaca búfala",
+    "opcionFalsa_1": "Vaca",
+    "opcionFalsa_2": "Cabra",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿En qué país se originó el ceviche como plato bandera?",
+    "respuestaCorrecta": "Perú",
+    "opcionFalsa_1": "México",
+    "opcionFalsa_2": "España",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originario el kimchi?",
+    "respuestaCorrecta": "Corea del Sur",
+    "opcionFalsa_1": "Japón",
+    "opcionFalsa_2": "China",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Cuál es el ingrediente principal del pad thai?",
+    "respuestaCorrecta": "Fideos de arroz",
+    "opcionFalsa_1": "Espagueti",
+    "opcionFalsa_2": "Cuscús",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originaria la feijoada?",
+    "respuestaCorrecta": "Brasil",
+    "opcionFalsa_1": "Portugal",
+    "opcionFalsa_2": "España",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿En qué país se originó la poutine?",
+    "respuestaCorrecta": "Canadá",
+    "opcionFalsa_1": "Estados Unidos",
+    "opcionFalsa_2": "Francia",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es típico el fish and chips?",
+    "respuestaCorrecta": "Reino Unido",
+    "opcionFalsa_1": "Estados Unidos",
+    "opcionFalsa_2": "Australia",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Qué lleva el croque monsieur además de jamón y queso?",
+    "respuestaCorrecta": "Bechamel",
+    "opcionFalsa_1": "Mayonesa",
+    "opcionFalsa_2": "Ketchup",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originaria la moussaka?",
+    "respuestaCorrecta": "Grecia",
+    "opcionFalsa_1": "Turquía",
+    "opcionFalsa_2": "Italia",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Qué plato es un estofado de carne típico de Hungría?",
+    "respuestaCorrecta": "Goulash",
+    "opcionFalsa_1": "Borsch",
+    "opcionFalsa_2": "Paella",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país son típicos los pierogi?",
+    "respuestaCorrecta": "Polonia",
+    "opcionFalsa_1": "Ucrania",
+    "opcionFalsa_2": "Rusia",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Cuál es el ingrediente principal del gazpacho andaluz?",
+    "respuestaCorrecta": "Tomate",
+    "opcionFalsa_1": "Pepino",
+    "opcionFalsa_2": "Pimiento",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originario el curry como plato nacional?",
+    "respuestaCorrecta": "India",
+    "opcionFalsa_1": "Tailandia",
+    "opcionFalsa_2": "Japón",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Qué queso se usa tradicionalmente en la carbonara?",
+    "respuestaCorrecta": "Pecorino Romano",
+    "opcionFalsa_1": "Parmesano",
+    "opcionFalsa_2": "Mozzarella",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originario el sashimi?",
+    "respuestaCorrecta": "Japón",
+    "opcionFalsa_1": "Corea del Sur",
+    "opcionFalsa_2": "China",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Cuál es el ingrediente principal del falafel?",
+    "respuestaCorrecta": "Garbanzo",
+    "opcionFalsa_1": "Lenteja",
+    "opcionFalsa_2": "Habas",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originaria la arepa?",
+    "respuestaCorrecta": "Venezuela",
+    "opcionFalsa_1": "México (País)",
+    "opcionFalsa_2": "Perú (País)",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Qué tipo de arroz se usa para el sushi?",
+    "respuestaCorrecta": "Arroz japonica",
+    "opcionFalsa_1": "Arroz basmati",
+    "opcionFalsa_2": "Arroz integral",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originario el mole poblano?",
+    "respuestaCorrecta": "México",
+    "opcionFalsa_1": "Perú",
+    "opcionFalsa_2": "España",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Cuál es el ingrediente principal del tiramisú además del mascarpone?",
+    "respuestaCorrecta": "Café",
+    "opcionFalsa_1": "Chocolate",
+    "opcionFalsa_2": "Té",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país son originarios los tamales?",
+    "respuestaCorrecta": "México",
+    "opcionFalsa_1": "Colombia",
+    "opcionFalsa_2": "Perú",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Qué hierba es imprescindible en la salsa pesto?",
+    "respuestaCorrecta": "Albahaca",
+    "opcionFalsa_1": "Perejil",
+    "opcionFalsa_2": "Cilantro",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originario el ramen?",
+    "respuestaCorrecta": "Japón",
+    "opcionFalsa_1": "China",
+    "opcionFalsa_2": "Corea del Sur",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Cuál es el ingrediente principal de la tortilla española?",
+    "respuestaCorrecta": "Huevo y patata",
+    "opcionFalsa_1": "Huevo y arroz",
+    "opcionFalsa_2": "Huevo y pasta",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originario el currywurst?",
+    "respuestaCorrecta": "Alemania",
+    "opcionFalsa_1": "Estados Unidos",
+    "opcionFalsa_2": "Reino Unido",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Qué fruta es la base del clafoutis?",
+    "respuestaCorrecta": "Cereza",
+    "opcionFalsa_1": "Manzana",
+    "opcionFalsa_2": "Pera",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originario el borscht?",
+    "respuestaCorrecta": "Ucrania",
+    "opcionFalsa_1": "Rusia",
+    "opcionFalsa_2": "Polonia",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Cuál es el tipo de chocolate más puro?",
+    "respuestaCorrecta": "Negro",
+    "opcionFalsa_1": "Con leche",
+    "opcionFalsa_2": "Blanco",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originario el dónner kebab tal como se conoce hoy?",
+    "respuestaCorrecta": "Turquía",
+    "opcionFalsa_1": "Grecia",
+    "opcionFalsa_2": "Líbano",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Qué legumbre es la base del dal indio?",
+    "respuestaCorrecta": "Lenteja",
+    "opcionFalsa_1": "Garbanzo",
+    "opcionFalsa_2": "Frijol",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originario el ceviche de pescado?",
+    "respuestaCorrecta": "Perú",
+    "opcionFalsa_1": "Ecuador",
+    "opcionFalsa_2": "México",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país son originarios los gyros?",
+    "respuestaCorrecta": "Grecia",
+    "opcionFalsa_1": "Turquía",
+    "opcionFalsa_2": "Líbano",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Qué tipo de té es típico de Japón y se muele en polvo?",
+    "respuestaCorrecta": "Matcha",
+    "opcionFalsa_1": "Té verde",
+    "opcionFalsa_2": "Té negro",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originario el strudel de manzana?",
+    "respuestaCorrecta": "Austria",
+    "opcionFalsa_1": "Alemania",
+    "opcionFalsa_2": "Hungría",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Cuál es el ingrediente principal del gazpacho?",
+    "respuestaCorrecta": "Tomate",
+    "opcionFalsa_1": "Pepino",
+    "opcionFalsa_2": "Pimiento",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originario el pho?",
+    "respuestaCorrecta": "Vietnam",
+    "opcionFalsa_1": "Tailandia",
+    "opcionFalsa_2": "China",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Qué queso es típico de la pizza napolitana?",
+    "respuestaCorrecta": "Mozzarella",
+    "opcionFalsa_1": "Parmesano",
+    "opcionFalsa_2": "Gorgonzola",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿De qué país es originario el curry de Massaman?",
+    "respuestaCorrecta": "Tailandia",
+    "opcionFalsa_1": "India",
+    "opcionFalsa_2": "Malasia",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Cuál es el ingrediente principal del tabulé?",
+    "respuestaCorrecta": "Perejil y trigo burghul",
+    "opcionFalsa_1": "Arroz y maíz",
+    "opcionFalsa_2": "Pasta y tomate",
+    "categoria": "Cocina"
+  },
+  {
+    "textoPregunta": "¿Qué significa la sigla CPU en informática?",
+    "respuestaCorrecta": "Unidad Central de Procesamiento",
+    "opcionFalsa_1": "Unidad de Proceso Controlado",
+    "opcionFalsa_2": "Central de Procesos Únicos",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Cuál es el planeta más grande del sistema solar?",
+    "respuestaCorrecta": "Júpiter",
+    "opcionFalsa_1": "Saturno",
+    "opcionFalsa_2": "Tierra",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué elemento químico tiene el símbolo O?",
+    "respuestaCorrecta": "Oxígeno",
+    "opcionFalsa_1": "Oro",
+    "opcionFalsa_2": "Osmio",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué significa HTML?",
+    "respuestaCorrecta": "HyperText Markup Language",
+    "opcionFalsa_1": "High-Tech Modern Language",
+    "opcionFalsa_2": "Hyperlink and Text Management Language",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Cuál es el planeta con anillos más prominentes?",
+    "respuestaCorrecta": "Saturno",
+    "opcionFalsa_1": "Júpiter",
+    "opcionFalsa_2": "Urano",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué unidad mide la frecuencia de un procesador?",
+    "respuestaCorrecta": "Hertz (Hz)",
+    "opcionFalsa_1": "Voltio (V)",
+    "opcionFalsa_2": "Amperio (A)",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué es un pixel?",
+    "respuestaCorrecta": "Unidad más pequeña de una imagen digital",
+    "opcionFalsa_1": "Tipo de archivo de imagen",
+    "opcionFalsa_2": "Sensor de cámara",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué significa URL?",
+    "respuestaCorrecta": "Uniform Resource Locator",
+    "opcionFalsa_1": "Universal Remote Link",
+    "opcionFalsa_2": "Unified Resource Language",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué lenguaje es conocido por \"escribe una vez, ejecuta en cualquier lugar\"?",
+    "respuestaCorrecta": "Java",
+    "opcionFalsa_1": "C++",
+    "opcionFalsa_2": "Assembly",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Cuál es la partícula con carga positiva?",
+    "respuestaCorrecta": "Protón",
+    "opcionFalsa_1": "Electrón",
+    "opcionFalsa_2": "Neutrón",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué significa IA?",
+    "respuestaCorrecta": "Inteligencia Artificial",
+    "opcionFalsa_1": "Interconexión de Aplicaciones",
+    "opcionFalsa_2": "Interfaz de Audio",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué es una VPN?",
+    "respuestaCorrecta": "Una Red Privada Virtual",
+    "opcionFalsa_1": "Una Ventana Principal de Navegación",
+    "opcionFalsa_2": "Un Protocolo de Video Normalizado",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué ley relaciona presión y volumen de un gas a temperatura constante?",
+    "respuestaCorrecta": "Ley de Boyle",
+    "opcionFalsa_1": "Ley de Charles",
+    "opcionFalsa_2": "Ley de Avogadro",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Cuál es el volcán más grande del sistema solar, en Marte?",
+    "respuestaCorrecta": "Monte Olimpo",
+    "opcionFalsa_1": "Monte Everest",
+    "opcionFalsa_2": "Mauna Kea",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué órgano filtra la sangre eliminando desechos?",
+    "respuestaCorrecta": "Riñón",
+    "opcionFalsa_1": "Hígado",
+    "opcionFalsa_2": "Páncreas",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué planeta es conocido como el Planeta Rojo?",
+    "respuestaCorrecta": "Marte",
+    "opcionFalsa_1": "Venus",
+    "opcionFalsa_2": "Júpiter",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Cuál es el órgano más grande del cuerpo humano?",
+    "respuestaCorrecta": "La piel",
+    "opcionFalsa_1": "El hígado",
+    "opcionFalsa_2": "El pulmón",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué gas es esencial para la respiración humana?",
+    "respuestaCorrecta": "Oxígeno",
+    "opcionFalsa_1": "Nitrógeno",
+    "opcionFalsa_2": "Dióxido de carbono",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Quién formuló las leyes del movimiento planetario?",
+    "respuestaCorrecta": "Johannes Kepler",
+    "opcionFalsa_1": "Isaac Newton",
+    "opcionFalsa_2": "Nicolás Copérnico",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué significa CSS?",
+    "respuestaCorrecta": "Cascading Style Sheets",
+    "opcionFalsa_1": "Computer Software System",
+    "opcionFalsa_2": "Central Style Server",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Cuál es el satélite natural de la Tierra?",
+    "respuestaCorrecta": "La Luna",
+    "opcionFalsa_1": "Fobos",
+    "opcionFalsa_2": "Ío",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Quién desarrolló la vacuna contra la polio?",
+    "respuestaCorrecta": "Jonas Salk",
+    "opcionFalsa_1": "Louis Pasteur",
+    "opcionFalsa_2": "Alexander Fleming",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Cuál es el elemento principal de los diamantes?",
+    "respuestaCorrecta": "Carbono",
+    "opcionFalsa_1": "Silicio",
+    "opcionFalsa_2": "Oxígeno",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué significa HTTP?",
+    "respuestaCorrecta": "HyperText Transfer Protocol",
+    "opcionFalsa_1": "High-Tech Transfer Protocol",
+    "opcionFalsa_2": "Hyper Transfer Process",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué científico es conocido por la tabla periódica?",
+    "respuestaCorrecta": "Dmitri Mendeléyev",
+    "opcionFalsa_1": "Marie Curie",
+    "opcionFalsa_2": "Niels Bohr",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué significa IoT?",
+    "respuestaCorrecta": "Internet de las Cosas",
+    "opcionFalsa_1": "Interfaz de Objetos Tecnológicos",
+    "opcionFalsa_2": "Información y Tecnología",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Cuál es la unidad de fuerza en el SI?",
+    "respuestaCorrecta": "Newton",
+    "opcionFalsa_1": "Joule",
+    "opcionFalsa_2": "Vatio",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué inventor desarrolló la corriente alterna?",
+    "respuestaCorrecta": "Nikola Tesla",
+    "opcionFalsa_1": "Thomas Edison",
+    "opcionFalsa_2": "Benjamin Franklin",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Cuál es el número atómico del helio?",
+    "respuestaCorrecta": "2",
+    "opcionFalsa_1": "1",
+    "opcionFalsa_2": "3",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué significa RAM?",
+    "respuestaCorrecta": "Memoria de Acceso Aleatorio",
+    "opcionFalsa_1": "Memoria de Almacenamiento Rápido",
+    "opcionFalsa_2": "Red de Acceso a Memoria",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué planeta tiene los vientos más fuertes del sistema solar?",
+    "respuestaCorrecta": "Neptuno",
+    "opcionFalsa_1": "Júpiter",
+    "opcionFalsa_2": "Saturno",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Quién fue el primer ser humano en pisar la Luna?",
+    "respuestaCorrecta": "Neil Armstrong",
+    "opcionFalsa_1": "Buzz Aldrin",
+    "opcionFalsa_2": "Yuri Gagarin",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué significa WWW?",
+    "respuestaCorrecta": "World Wide Web",
+    "opcionFalsa_1": "World Wild Web",
+    "opcionFalsa_2": "Wide World Web",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Cuál es el planeta más caliente del sistema solar?",
+    "respuestaCorrecta": "Venus",
+    "opcionFalsa_1": "Mercurio",
+    "opcionFalsa_2": "Marte",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué significa PDF?",
+    "respuestaCorrecta": "Portable Document Format",
+    "opcionFalsa_1": "Printable Document File",
+    "opcionFalsa_2": "Personal Data Format",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué científico propuso la relatividad general?",
+    "respuestaCorrecta": "Albert Einstein",
+    "opcionFalsa_1": "Isaac Newton",
+    "opcionFalsa_2": "Galileo Galilei",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Cuál es la estrella más cercana a la Tierra aparte del Sol?",
+    "respuestaCorrecta": "Próxima Centauri",
+    "opcionFalsa_1": "Sirio",
+    "opcionFalsa_2": "Alfa Centauri A",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué tipo de reacción libera calor y luz?",
+    "respuestaCorrecta": "Reacción exotérmica",
+    "opcionFalsa_1": "Reacción endotérmica",
+    "opcionFalsa_2": "Reacción de descomposición",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Quién descubrió las lunas galileanas de Júpiter?",
+    "respuestaCorrecta": "Galileo Galilei",
+    "opcionFalsa_1": "Johannes Kepler",
+    "opcionFalsa_2": "Tycho Brahe",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿Qué significa USB?",
+    "respuestaCorrecta": "Universal Serial Bus",
+    "opcionFalsa_1": "Universal System Bus",
+    "opcionFalsa_2": "Unified Serial Bandwidth",
+    "categoria": "CienciaTech"
+  },
+  {
+    "textoPregunta": "¿En qué película de 1972 protagonizada por Marlon Brando se narra la historia de una familia mafiosa?",
+    "respuestaCorrecta": "El Padrino",
+    "opcionFalsa_1": "Scarface",
+    "opcionFalsa_2": "Goodfellas",
+    "categoria": "CineTV"
+  },
+  {
+    "textoPregunta": "¿Qué actor interpretó a Jack Dawson en Titanic?",
+    "respuestaCorrecta": "Leonardo DiCaprio",
+    "opcionFalsa_1": "Brad Pitt",
+    "opcionFalsa_2": "Johnny Depp",
+    "categoria": "CineTV"
+  },
+  {
+    "textoPregunta": "¿Cuál es el nombre de la escuela de magia en Harry Potter?",
+    "respuestaCorrecta": "Hogwarts",
+    "opcionFalsa_1": "Beauxbatons",
+    "opcionFalsa_2": "Durmstrang",
+    "categoria": "CineTV"
+  },
+  {
+    "textoPregunta": "¿Quién dirigió Pulp Fiction?",
+    "respuestaCorrecta": "Quentin Tarantino",
+    "opcionFalsa_1": "Christopher Nolan",
+    "opcionFalsa_2": "David Fincher",
+    "categoria": "CineTV"
+  },
+  {
+    "textoPregunta": "¿En qué película de 1994 un padre y un hijo leones protagonizan la historia?",
+    "respuestaCorrecta": "El Rey León",
+    "opcionFalsa_1": "Aladdín",
+    "opcionFalsa_2": "La Sirenita",
+    "categoria": "CineTV"
+  },
+  {
+    "textoPregunta": "¿Qué personaje de Marvel es conocido como el Hombre Araña?",
+    "respuestaCorrecta": "Peter Parker",
+    "opcionFalsa_1": "Tony Stark",
+    "opcionFalsa_2": "Steve Rogers",
+    "categoria": "CineTV"
+  },
+  {
+    "textoPregunta": "¿En qué película de 1999 Keanu Reeves descubre que la realidad es una simulación?",
+    "respuestaCorrecta": "Matrix",
+    "opcionFalsa_1": "The Thirteenth Floor",
+    "opcionFalsa_2": "eXistenZ",
+    "categoria": "CineTV"
+  },
+  {
+    "textoPregunta": "¿Qué actor interpreta a James Bond en Casino Royale (2006)?",
+    "respuestaCorrecta": "Daniel Craig",
+    "opcionFalsa_1": "Pierce Brosnan",
+    "opcionFalsa_2": "Sean Connery",
+    "categoria": "CineTV"
+  },
+  {
+    "textoPregunta": "¿Cuál es el nombre del androide de Star Wars que habla en bipidos?",
+    "respuestaCorrecta": "R2-D2",
+    "opcionFalsa_1": "C-3PO",
+    "opcionFalsa_2": "BB-8",
+    "categoria": "CineTV"
+  },
+  {
+    "textoPregunta": "¿Qué película de animación de 1995 fue la primera totalmente generada por computadora?",
+    "respuestaCorrecta": "Toy Story",
+    "opcionFalsa_1": "Shrek",
+    "opcionFalsa_2": "Buscando a Nemo",
+    "categoria": "CineTV"
+  },
+  {
+    "textoPregunta": "¿Quién escribió la novela Frankenstein o el moderno Prometeo?",
+    "respuestaCorrecta": "Mary Shelley",
+    "opcionFalsa_1": "Jane Austen",
+    "opcionFalsa_2": "Emily Brontë",
+    "categoria": "Terror"
+  },
+  {
+    "textoPregunta": "¿Cuál es el nombre del asesino enmascarado de la franquicia Scream?",
+    "respuestaCorrecta": "Ghostface",
+    "opcionFalsa_1": "Leatherface",
+    "opcionFalsa_2": "Jigsaw",
+    "categoria": "Terror"
+  },
+  {
+    "textoPregunta": "¿Qué película de terror japonesa fue rehecha en EE. UU. como The Ring?",
+    "respuestaCorrecta": "Ringu",
+    "opcionFalsa_1": "Ju-On: The Grudge",
+    "opcionFalsa_2": "Dark Water",
+    "categoria": "Terror"
+  },
+  {
+    "textoPregunta": "¿Qué director de terror es conocido por Get Out y Us?",
+    "respuestaCorrecta": "Jordan Peele",
+    "opcionFalsa_1": "James Wan",
+    "opcionFalsa_2": "Ari Aster",
+    "categoria": "Terror"
+  },
+  {
+    "textoPregunta": "¿Quién es el principal antagonista de la saga Halloween?",
+    "respuestaCorrecta": "Michael Myers",
+    "opcionFalsa_1": "Jason Voorhees",
+    "opcionFalsa_2": "Freddy Krueger",
+    "categoria": "Terror"
   }
 ]

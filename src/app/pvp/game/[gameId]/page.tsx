@@ -2,9 +2,11 @@
 
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { doc, onSnapshot, updateDoc, runTransaction, getDocs, collection, query, where, documentId, increment } from 'firebase/firestore';
+import { FirebaseError } from 'firebase/app';
+import { doc, onSnapshot, runTransaction, type UpdateData } from 'firebase/firestore';
 import { useFirebase } from '@/firebase';
-import type { PvPGame, PvPPlayer, PreguntaGlobal, QuizQuestion, PvPGameRound } from '@/lib/definitions';
+import type { PvPGame, PvPGameRound, PvPPlayer } from '@/lib/definitions';
+import { loadQuestions, pickQuestions, toQuizQuestion } from '@/lib/questions';
 import Logo from '@/components/Logo';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -28,500 +30,680 @@ const ROUNDS_PER_PVP = 5;
 const QUESTIONS_PER_ROUND = 3;
 const TOTAL_QUESTIONS = ROUNDS_PER_PVP * QUESTIONS_PER_ROUND;
 const BOTH_ANSWERED_DELAY = 2000; // ms
+/** Extra time allowed after the round clock runs out before an answer is rejected server-side by the host. */
+const ANSWER_GRACE_MS = 1500;
+const SYNC_RETRY_DELAY = 1500;
 
+function errorMessage(error: unknown): string {
+  if (error instanceof FirebaseError) {
+    if (error.code === 'permission-denied') return 'No tienes permisos para esta acción.';
+    if (error.code === 'unavailable') return 'Sin conexión con el servidor. Inténtalo de nuevo.';
+  }
+  if (error instanceof Error) return error.message;
+  return 'Error inesperado. Inténtalo de nuevo.';
+}
 
-const shuffleArray = <T,>(array: T[]): T[] => {
-  return [...array].sort(() => Math.random() - 0.5);
-};
+/** Rounds key used in `answers` for a given round/question position. */
+function answerKey(round: number, questionIndex: number): string {
+  return `${round}_${questionIndex}`;
+}
 
 export default function PvPGamePage() {
   const router = useRouter();
-  const { gameId } = useParams();
+  const params = useParams();
   const { firestore, user, isReady } = useFirebase();
   const { toast } = useToast();
+
+  const rawGameId = params?.gameId;
+  const gameId = Array.isArray(rawGameId) ? rawGameId[0] : rawGameId;
 
   const [game, setGame] = useState<PvPGame | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState(QUESTION_TIME);
   const [isStartingGame, setIsStartingGame] = useState(false);
-  
+  const [isLeaving, setIsLeaving] = useState(false);
+  const [copied, setCopied] = useState(false);
+
   const roomIdRef = useRef<HTMLSpanElement>(null);
+  const timeoutAnswerSentRef = useRef<string | null>(null);
+  const redirectingRef = useRef(false);
+  const resolvingKeyRef = useRef<string | null>(null);
+  const [flowRetry, setFlowRetry] = useState(0);
 
   const gameRef = useMemo(() => {
     if (!firestore || !gameId) return null;
-    return doc(firestore, 'pvpGames', gameId as string);
+    return doc(firestore, 'pvpGames', gameId);
   }, [firestore, gameId]);
 
-  const me = useMemo(() => game && user ? game.players[user.uid] : null, [game, user]);
+  const me = useMemo(() => (game && user ? game.players[user.uid] : null), [game, user]);
   const opponent = useMemo(() => {
     if (!game || !user) return null;
-    const opponentId = game.playerIds.find(id => id !== user.uid);
+    const opponentId = game.playerIds.find((id) => id !== user.uid);
     return opponentId ? game.players[opponentId] : null;
   }, [game, user]);
 
-  const isHost = useMemo(() => game && user && game.playerIds[0] === user.uid, [game, user]);
-  
-  const currentRoundData = useMemo(() => game && game.currentRound > 0 ? game.rounds[game.currentRound - 1] : null, [game]);
-  const currentQuestion = useMemo(() => currentRoundData ? currentRoundData.questions[game.currentQuestionIndex] : null, [currentRoundData, game]);
+  const isHost = useMemo(() => !!game && !!user && game.playerIds[0] === user.uid, [game, user]);
+
+  const currentRoundData = useMemo(
+    () => (game && game.currentRound > 0 ? game.rounds[game.currentRound - 1] ?? null : null),
+    [game]
+  );
+  const currentQuestion = useMemo(
+    () => (game && currentRoundData ? currentRoundData.questions[game.currentQuestionIndex] ?? null : null),
+    [game, currentRoundData]
+  );
+
+  const currentAnswerKey = useMemo(
+    () => (game ? answerKey(game.currentRound, game.currentQuestionIndex) : ''),
+    [game]
+  );
 
   const answersForCurrentQuestion = useMemo(() => {
-      if (!game || !currentQuestion) return {};
-      const key = `${game.currentRound}_${game.currentQuestionIndex}`;
-      return game.answers?.[key] || {};
-  }, [game, currentQuestion]);
+    if (!game || !currentQuestion || !currentAnswerKey) return {};
+    return game.answers?.[currentAnswerKey] || {};
+  }, [game, currentQuestion, currentAnswerKey]);
 
-  const iHaveAnswered = useMemo(() => user?.uid && !!answersForCurrentQuestion[user.uid], [user, answersForCurrentQuestion]);
+  const iHaveAnswered = useMemo(
+    () => !!(user?.uid && answersForCurrentQuestion[user.uid]),
+    [user, answersForCurrentQuestion]
+  );
   const myAnswerIsCorrect = useMemo(() => {
-      if (!user?.uid || !iHaveAnswered || !currentQuestion) return null;
-      return answersForCurrentQuestion[user.uid].answer === currentQuestion.correctAnswer;
+    if (!user?.uid || !iHaveAnswered || !currentQuestion) return null;
+    return answersForCurrentQuestion[user.uid].answer === currentQuestion.correctAnswer;
   }, [user, iHaveAnswered, currentQuestion, answersForCurrentQuestion]);
 
-  const bothAnswered = useMemo(() => game?.playerIds.every(id => !!answersForCurrentQuestion[id]), [game, answersForCurrentQuestion]);
-  const showResults = useMemo(() => bothAnswered || timeLeft <= 0, [bothAnswered, timeLeft]);
+  const hasTwoPlayers = !!game && game.playerIds.length === 2;
+  const bothAnswered = useMemo(
+    () => hasTwoPlayers && !!game && game.playerIds.every((id) => !!answersForCurrentQuestion[id]),
+    [game, answersForCurrentQuestion, hasTwoPlayers]
+  );
+  const showResults = useMemo(
+    () => !!currentQuestion && (bothAnswered || timeLeft <= 0),
+    [currentQuestion, bothAnswered, timeLeft]
+  );
 
+  // The host answers for the local player like anyone else; timeout answers are
+  // filled for both players atomically by the round resolution below.
 
   const handleStartGame = useCallback(async () => {
-    if (!gameRef || !isHost || !firestore) return;
+    if (!firestore || !gameRef || !isHost || !user) return;
     setIsStartingGame(true);
 
     try {
-        const createPvpRounds = async (): Promise<PvPGameRound[]> => {
-            const formatQuestion = (data: PreguntaGlobal): QuizQuestion => ({
-              questionText: data.textoPregunta,
-              options: shuffleArray([data.respuestaCorrecta, data.opcionFalsa_1, data.opcionFalsa_2]),
-              correctAnswer: data.respuestaCorrecta,
-              category: data.categoria
-            });
-
-            const questionsCollection = collection(firestore, 'PreguntasGlobales');
-            const allDocsSnapshot = await getDocs(questionsCollection);
-            const allDocIds = allDocsSnapshot.docs.map(doc => doc.id);
-
-            const numToFetch = Math.min(TOTAL_QUESTIONS, allDocIds.length);
-             if (numToFetch < TOTAL_QUESTIONS) throw new Error("No hay suficientes preguntas en la base de datos");
-            
-            const randomIds = shuffleArray(allDocIds).slice(0, numToFetch);
-            
-            const questionsQuery = query(questionsCollection, where(documentId(), 'in', randomIds));
-            const snapshot = await getDocs(questionsQuery);
-        
-            if (snapshot.docs.length < TOTAL_QUESTIONS) throw new Error("No hay suficientes preguntas en la base de datos");
-        
-            const allQuestions = snapshot.docs.map(doc => formatQuestion(doc.data() as PreguntaGlobal));
-            const randomQuestions = shuffleArray(allQuestions);
-        
-            return Array.from({ length: ROUNDS_PER_PVP }).map((_, i) => ({
-                roundNumber: i + 1,
-                category: 'Mix',
-                questions: randomQuestions.slice(i * QUESTIONS_PER_ROUND, (i + 1) * QUESTIONS_PER_ROUND)
-            }));
-        };
-
-        const rounds = await createPvpRounds();
-        await updateDoc(gameRef, {
-            status: 'ongoing',
-            currentRound: 1,
-            'players.isReady': true, 
-            rounds: rounds,
-            questionStartTime: Date.now()
-        });
-
-    } catch (error) {
-        console.error("Error starting game:", error);
-        toast({ title: "Error", description: "No se pudo iniciar el juego. Inténtalo de nuevo.", variant: "destructive" });
-    } finally {
-        setIsStartingGame(false);
-    }
-  }, [gameRef, isHost, firestore, toast]);
-
-  const advanceGameState = useCallback(async () => {
-    if (!gameRef || !isHost) return;
-
-    try {
-        await runTransaction(firestore, async (transaction) => {
-            const freshGameDoc = await transaction.get(gameRef);
-            if (!freshGameDoc.exists()) throw new Error("Game does not exist!");
-            const freshGame = freshGameDoc.data() as PvPGame;
-            
-            let nextQuestionIndex = freshGame.currentQuestionIndex + 1;
-            let nextRound = freshGame.currentRound;
-            
-            const isLastQuestionInRound = nextQuestionIndex >= (freshGame.rounds[nextRound - 1]?.questions.length || 0);
-
-            if (isLastQuestionInRound) {
-                nextQuestionIndex = 0;
-                nextRound += 1;
-            }
-            
-            if (nextRound > freshGame.rounds.length) {
-                transaction.update(gameRef, { status: 'finished' });
-            } else {
-                transaction.update(gameRef, {
-                    currentRound: nextRound,
-                    currentQuestionIndex: nextQuestionIndex,
-                    questionStartTime: Date.now()
-                });
-            }
-        });
-
-    } catch (error) {
-        console.error("Failed to advance game state:", error);
-    }
-  }, [gameRef, isHost, firestore]);
-
- const handleAnswer = useCallback(async (answer: string) => {
-    if (iHaveAnswered || !gameRef || !user || !game || !currentQuestion) return;
-    
-    if (timeLeft <= 0 && answer !== '') return;
-
-    setSelectedAnswer(answer);
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
-    }
-  
-    const currentAnswersKey = `${game.currentRound}_${game.currentQuestionIndex}`;
-    
-    try {
-       await runTransaction(firestore, async (transaction) => {
-         const freshGameDoc = await transaction.get(gameRef);
-         if (!freshGameDoc.exists()) throw new Error("Game does not exist!");
-         const freshGame = freshGameDoc.data() as PvPGame;
-
-         // Just record the answer
-         transaction.update(gameRef, {
-            [`answers.${currentAnswersKey}.${user.uid}`]: { answer }
-         });
-       });
-    } catch(error) {
-      console.error("Failed to submit answer:", error);
-    }
-  }, [iHaveAnswered, gameRef, user, game, currentQuestion, timeLeft, firestore]);
-
-  
-  // Effect to advance the game state
-  useEffect(() => {
-    if (showResults && isHost) {
-      const timer = setTimeout(advanceGameState, BOTH_ANSWERED_DELAY);
-      return () => clearTimeout(timer);
-    }
-  }, [showResults, isHost, advanceGameState]);
-
-
-  useEffect(() => {
-    if (!gameRef) return;
-    const unsubscribe = onSnapshot(gameRef, (doc) => {
-      if (doc.exists()) {
-        const gameData = { id: doc.id, ...doc.data() } as PvPGame;
-        setGame(gameData);
-
-        // Score update for timeout
-        if (isHost && gameData.status === 'ongoing' && gameData.questionStartTime) {
-            const elapsed = (Date.now() - gameData.questionStartTime) / 1000;
-            if (elapsed > QUESTION_TIME + 0.5) { // Add a small buffer
-                const currentAnswersKey = `${gameData.currentRound}_${gameData.currentQuestionIndex}`;
-                const currentAnswers = gameData.answers?.[currentAnswersKey] || {};
-                const allPlayersAnswered = gameData.playerIds.every(id => !!currentAnswers[id]);
-                
-                if (!allPlayersAnswered) {
-                    runTransaction(firestore, async (transaction) => {
-                        const freshGameDoc = await transaction.get(gameRef);
-                        if (!freshGameDoc.exists()) return;
-                        const freshGame = freshGameDoc.data() as PvPGame;
-                        const freshAnswers = freshGame.answers?.[currentAnswersKey] || {};
-                        const updates: {[key: string]: any} = {};
-
-                        let shouldUpdate = false;
-                        freshGame.playerIds.forEach(playerId => {
-                            if (!freshAnswers[playerId]) {
-                                updates[`answers.${currentAnswersKey}.${playerId}`] = { answer: '' };
-                                shouldUpdate = true;
-                            }
-                        });
-
-                        if (shouldUpdate) {
-                            transaction.update(gameRef, updates);
-                        }
-                    });
-                }
-            }
+      const pvpCategory = game?.category ?? 'Mix';
+      let pool = await loadQuestions(firestore, pvpCategory);
+      if (pool.length < TOTAL_QUESTIONS) {
+        // Si la categoría seleccionada no tiene suficientes, se cae al pool Mixto.
+        const mixPool = await loadQuestions(firestore, 'Mix');
+        if (mixPool.length < TOTAL_QUESTIONS) {
+          throw new Error(`No hay suficientes preguntas (${mixPool.length}/${TOTAL_QUESTIONS}).`);
         }
-
-        if (gameData.status === 'finished') {
-          router.replace(`/pvp/results/${gameId}`);
-        } else if (gameData.playerIds.length < 2 && gameData.status !== 'waiting') {
-           updateDoc(gameRef, { status: 'finished', winner: user?.uid, reason: 'abandoned' });
-        }
-      } else {
-        toast({ title: "Sala no encontrada", description: "La sala ha sido eliminada.", variant: "destructive"});
-        router.replace('/');
+        pool = mixPool;
       }
-    }, (error) => {
-      console.error("Error listening to game changes:", error);
-      toast({ title: "Error de conexión", description: "Se perdió la conexión con la partida.", variant: "destructive"});
-      router.replace('/');
-    });
+      const selected = pickQuestions(pool, TOTAL_QUESTIONS);
+      const quizQuestions = selected.map(toQuizQuestion);
+
+      const rounds: PvPGameRound[] = Array.from({ length: ROUNDS_PER_PVP }, (_, i) => ({
+        roundNumber: i + 1,
+        category: pool.length >= TOTAL_QUESTIONS ? pvpCategory : 'Mix',
+        questions: quizQuestions.slice(i * QUESTIONS_PER_ROUND, (i + 1) * QUESTIONS_PER_ROUND),
+      }));
+
+      const startedAt = Date.now();
+      await runTransaction(firestore, async (transaction) => {
+        const freshDoc = await transaction.get(gameRef);
+        if (!freshDoc.exists()) throw new Error('La sala ya no existe.');
+        const fresh = { id: freshDoc.id, ...freshDoc.data() } as PvPGame;
+        if (fresh.playerIds[0] !== user.uid) throw new Error('Solo el anfitrión puede iniciar la partida.');
+        if (fresh.status !== 'waiting') throw new Error('La partida ya está en curso.');
+        if (fresh.playerIds.length !== 2 || !fresh.players[fresh.playerIds[1]]) {
+          throw new Error('Se necesita un oponente para empezar.');
+        }
+
+        const players: Record<string, PvPPlayer> = {};
+        fresh.playerIds.forEach((id) => {
+          const p = fresh.players[id];
+          if (!p) throw new Error('Faltan datos de un jugador.');
+          players[id] = { ...p, id, name: p.name, correctAnswers: 0, isReady: true };
+        });
+
+        transaction.update(gameRef, {
+          status: 'ongoing',
+          currentRound: 1,
+          currentQuestionIndex: 0,
+          rounds,
+          answers: {},
+          players,
+          questionStartTime: startedAt,
+        });
+      });
+    } catch (error) {
+      console.error('Error starting game:', error);
+      toast({ title: 'Error', description: errorMessage(error), variant: 'destructive' });
+    } finally {
+      setIsStartingGame(false);
+    }
+  }, [firestore, gameRef, game?.category, isHost, user, toast]);
+
+  const handleAnswer = useCallback(
+    async (answer: string) => {
+      if (!firestore || !gameRef || !user || !game || !currentQuestion) return;
+      const key = answerKey(game.currentRound, game.currentQuestionIndex);
+      if (answersForCurrentQuestion[user.uid]) return;
+
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+
+      try {
+        await runTransaction(firestore, async (transaction) => {
+          const freshDoc = await transaction.get(gameRef);
+          if (!freshDoc.exists()) throw new Error('La partida ya no existe.');
+          const fresh = { id: freshDoc.id, ...freshDoc.data() } as PvPGame;
+          if (fresh.status !== 'ongoing') throw new Error('La partida ha terminado.');
+          if (!fresh.playerIds.includes(user.uid)) throw new Error('Ya no formas parte de esta partida.');
+          if (fresh.currentRound !== game.currentRound || fresh.currentQuestionIndex !== game.currentQuestionIndex) {
+            throw new Error('La pregunta ha cambiado.');
+          }
+          const freshRound = fresh.rounds[fresh.currentRound - 1];
+          if (!freshRound?.questions[fresh.currentQuestionIndex]) throw new Error('Pregunta no disponible.');
+          const existing = fresh.answers?.[key]?.[user.uid];
+          if (existing) return;
+
+          const startedAt = fresh.questionStartTime ?? Date.now();
+          if (answer !== '' && Date.now() - startedAt > QUESTION_TIME * 1000 + ANSWER_GRACE_MS) {
+            throw new Error('Se agotó el tiempo.');
+          }
+
+          transaction.update(gameRef, {
+            [`answers.${key}.${user.uid}`]: { answer },
+          });
+        });
+        setSelectedAnswer(answer);
+      } catch (error) {
+        console.error('Failed to submit answer:', error);
+        toast({ title: 'No se pudo enviar la respuesta', description: errorMessage(error), variant: 'destructive' });
+      }
+    },
+    [firestore, gameRef, user, game, currentQuestion, answersForCurrentQuestion, toast]
+  );
+
+  /**
+   * Host-only, idempotent resolution of the current question in one fresh
+   * transaction: fills blanks for anyone who did not answer once time is up,
+   * increments correctAnswers by 1 for correct answers and marks
+   * `scoreApplied` on both players' answers. Returns true when the round is
+   * resolved (including when it already was), false when it cannot be resolved
+   * yet (not enough data / not expired).
+   */
+  const resolveQuestion = useCallback(
+    async (key: string): Promise<boolean> => {
+      if (!firestore || !gameRef || !user) return false;
+
+      return runTransaction(firestore, async (transaction) => {
+        const freshDoc = await transaction.get(gameRef);
+        if (!freshDoc.exists()) return false;
+        const fresh = { id: freshDoc.id, ...freshDoc.data() } as PvPGame;
+        if (fresh.playerIds[0] !== user.uid) return false;
+        if (fresh.status !== 'ongoing') return false;
+        if (answerKey(fresh.currentRound, fresh.currentQuestionIndex) !== key) return true;
+        if (fresh.playerIds.length !== 2) return false;
+
+        const roundData = fresh.rounds[fresh.currentRound - 1];
+        const question = roundData?.questions[fresh.currentQuestionIndex];
+        if (!question) return false;
+
+        const currentAnswers = fresh.answers?.[key] || {};
+        const both = fresh.playerIds.every((id) => !!currentAnswers[id]);
+        if (!both) {
+          const startedAt = fresh.questionStartTime ?? 0;
+          if (Date.now() - startedAt < QUESTION_TIME * 1000) return false; // still time to answer
+        }
+
+        const alreadyApplied = fresh.playerIds.every((id) => currentAnswers[id]?.scoreApplied === true);
+        if (alreadyApplied) return true;
+
+        const updates: UpdateData<PvPGame> = {};
+        for (const playerId of fresh.playerIds) {
+          const record = currentAnswers[playerId];
+          if (record?.scoreApplied) continue;
+          const playerAnswer = record?.answer ?? '';
+          if (!record) {
+            updates[`answers.${key}.${playerId}`] = { answer: '', scoreApplied: true };
+          } else {
+            updates[`answers.${key}.${playerId}.scoreApplied`] = true;
+          }
+          if (playerAnswer === question.correctAnswer) {
+            updates[`players.${playerId}.correctAnswers`] = (fresh.players[playerId]?.correctAnswers ?? 0) + 1;
+          }
+        }
+        if (Object.keys(updates).length === 0) return true;
+        transaction.update(gameRef, updates);
+        return true;
+      });
+    },
+    [firestore, gameRef, user]
+  );
+
+  const advanceGameState = useCallback(
+    async (round: number, questionIndex: number): Promise<boolean> => {
+      if (!firestore || !gameRef || !user) return false;
+      const key = answerKey(round, questionIndex);
+      return runTransaction(firestore, async (transaction) => {
+        const freshDoc = await transaction.get(gameRef);
+        if (!freshDoc.exists()) return true;
+        const fresh = { id: freshDoc.id, ...freshDoc.data() } as PvPGame;
+        if (fresh.playerIds[0] !== user.uid) return true;
+        if (fresh.status !== 'ongoing') return true;
+        if (answerKey(fresh.currentRound, fresh.currentQuestionIndex) !== key) return true;
+
+        const questionsInRound = fresh.rounds[fresh.currentRound - 1]?.questions.length ?? 0;
+        const nextQuestionIndex = fresh.currentQuestionIndex + 1;
+        if (nextQuestionIndex < questionsInRound) {
+          transaction.update(gameRef, {
+            currentQuestionIndex: nextQuestionIndex,
+            questionStartTime: Date.now(),
+          });
+          return true;
+        }
+        const nextRound = fresh.currentRound + 1;
+        if (nextRound <= fresh.rounds.length) {
+          transaction.update(gameRef, {
+            currentRound: nextRound,
+            currentQuestionIndex: 0,
+            questionStartTime: Date.now(),
+          });
+          return true;
+        }
+        const winner = computeWinner(fresh);
+        transaction.update(gameRef, {
+          status: 'finished',
+          reason: 'completed',
+          ...(winner ? { winner } : {}),
+        });
+        return true;
+      });
+    },
+    [firestore, gameRef, user]
+  );
+
+  // Host drives the round from fresh state: resolve (score) first, then wait
+  // for the visual pause and advance. Only one flow runs per question key.
+  // Deps are primitives so score/answer updates on the same question do not
+  // cancel the in-flight flow.
+  const round = game?.currentRound ?? 0;
+  const questionIndex = game?.currentQuestionIndex ?? 0;
+  const currentKey = game && currentRoundData && currentQuestion ? answerKey(round, questionIndex) : '';
+  const shouldResolve = useMemo(() => {
+    if (!game || !user || !isHost || game.status !== 'ongoing' || !currentKey) return false;
+    if (timeLeft <= 0) return true;
+    if (!hasTwoPlayers) return false;
+    const currentAnswers = game.answers?.[currentKey] || {};
+    return game.playerIds.every((id) => !!currentAnswers[id]);
+  }, [game, user, isHost, currentKey, timeLeft, hasTwoPlayers]);
+
+  useEffect(() => {
+    if (!shouldResolve || !isHost || !user || !currentKey) return;
+    if (resolvingKeyRef.current === currentKey) return;
+    resolvingKeyRef.current = currentKey;
+
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const retry = () => {
+      resolvingKeyRef.current = null;
+      retryTimer = setTimeout(() => {
+        if (!cancelled) setFlowRetry((n) => n + 1);
+      }, SYNC_RETRY_DELAY);
+    };
+    const run = async () => {
+      try {
+        const resolved = await resolveQuestion(currentKey);
+        if (cancelled) return;
+        if (!resolved) {
+          // Server clock says time is not up yet; try again shortly.
+          retry();
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, BOTH_ANSWERED_DELAY));
+        if (cancelled) return;
+        const advanced = await advanceGameState(round, questionIndex);
+        if (!advanced && !cancelled) retry();
+      } catch (error) {
+        console.error('Error resolving/advancing the round:', error);
+        if (!cancelled) retry();
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+  }, [shouldResolve, isHost, user, currentKey, round, questionIndex, resolveQuestion, advanceGameState, flowRetry]);
+
+  // A real-time listener must only mirror server state into React state.
+  useEffect(() => {
+    if (!gameRef || !gameId || !user) return;
+    const unsubscribe = onSnapshot(
+      gameRef,
+      (snap) => {
+        if (!snap.exists()) {
+          if (!redirectingRef.current) {
+            redirectingRef.current = true;
+            toast({ title: 'Sala no encontrada', description: 'La sala ha sido eliminada.', variant: 'destructive' });
+            router.replace('/');
+          }
+          return;
+        }
+        const data = { id: snap.id, ...snap.data() } as PvPGame;
+        if (!data.playerIds.includes(user.uid)) {
+          if (!redirectingRef.current) {
+            redirectingRef.current = true;
+            router.replace('/');
+          }
+          return;
+        }
+        setGame(data);
+        if (data.status === 'finished' && !redirectingRef.current) {
+          redirectingRef.current = true;
+          router.replace(`/pvp/results/${gameId}`);
+        }
+      },
+      (error) => {
+        console.error('Error listening to game changes:', error);
+        if (!redirectingRef.current) {
+          redirectingRef.current = true;
+          toast({ title: 'Error de conexión', description: 'Se perdió la conexión con la partida.', variant: 'destructive' });
+          router.replace('/');
+        }
+      }
+    );
     return () => unsubscribe();
-  }, [gameRef, router, user, gameId, toast, isHost, firestore]);
-  
-  // Timer logic
+  }, [gameRef, gameId, router, user, toast]);
+
+  // Reset selection when the question changes.
+  useEffect(() => {
+    setSelectedAnswer(null);
+    setTimeLeft(QUESTION_TIME);
+    timeoutAnswerSentRef.current = null;
+  }, [currentAnswerKey]);
+
+  // Local clock derived from the shared start timestamp.
   useEffect(() => {
     if (!game || game.status !== 'ongoing') {
-        setTimeLeft(QUESTION_TIME);
-        return;
-    }
-    
-    const startTime = game.questionStartTime || Date.now();
-
-    const interval = setInterval(() => {
-        const elapsed = (Date.now() - startTime) / 1000;
-        const currentLeft = Math.max(0, Math.ceil(QUESTION_TIME - elapsed));
-        setTimeLeft(currentLeft);
-        
-        if (currentLeft <= 0) {
-          if (!iHaveAnswered) {
-             handleAnswer(''); // Force a blank answer for timeout
-          }
-          clearInterval(interval);
-        }
-    }, 500);
-    
-    return () => clearInterval(interval);
-
-  }, [game, iHaveAnswered, handleAnswer]);
-
-  useEffect(() => {
-    if (user) {
-      setSelectedAnswer(answersForCurrentQuestion[user.uid]?.answer || null);
-    }
-  }, [answersForCurrentQuestion, user]);
-
-  // Effect to apply score when both players have answered
-  useEffect(() => {
-    if (!game || !gameRef || !user || !isHost || !currentQuestion || !showResults) {
+      setTimeLeft(QUESTION_TIME);
       return;
     }
+    const startTime = game.questionStartTime ?? Date.now();
+    const tick = () => {
+      const elapsed = (Date.now() - startTime) / 1000;
+      setTimeLeft(Math.max(0, Math.ceil(QUESTION_TIME - elapsed)));
+    };
+    tick();
+    const interval = setInterval(tick, 500);
+    return () => clearInterval(interval);
+  }, [game]);
 
-    const currentAnswersKey = `${game.currentRound}_${game.currentQuestionIndex}`;
-    const currentAnswers = game.answers?.[currentAnswersKey] || {};
+  // Non-host players who never answer get a blank answer recorded at timeout so
+  // the host can resolve the question without waiting for them.
+  useEffect(() => {
+    if (!game || !user || !gameRef || isHost) return;
+    if (game.status !== 'ongoing' || !currentQuestion) return;
+    if (timeLeft > 0) return;
+    const key = answerKey(game.currentRound, game.currentQuestionIndex);
+    if (answersForCurrentQuestion[user.uid]) return;
+    if (timeoutAnswerSentRef.current === key) return;
+    timeoutAnswerSentRef.current = key;
+    void handleAnswer('');
+  }, [game, user, gameRef, isHost, currentQuestion, timeLeft, answersForCurrentQuestion, handleAnswer]);
 
-    // Check if both players have answered and score has not been applied yet
-    const allAnswered = game.playerIds.every(id => currentAnswers[id]);
-    const scoreNotApplied = game.playerIds.some(id => currentAnswers[id] && !currentAnswers[id].scoreApplied);
-
-    if (allAnswered && scoreNotApplied) {
-      runTransaction(firestore, async (transaction) => {
-        const updates: { [key: string]: any } = {};
-        let scoreChanged = false;
-        
-        game.playerIds.forEach(playerId => {
-          const playerAnswer = currentAnswers[playerId].answer;
-          if (playerAnswer === currentQuestion.correctAnswer) {
-            updates[`players.${playerId}.correctAnswers`] = increment(1);
-            scoreChanged = true;
-          }
-          updates[`answers.${currentAnswersKey}.${playerId}.scoreApplied`] = true;
-        });
-
-        if (scoreChanged) {
-          transaction.update(gameRef, updates);
-        } else {
-          // If no score changed, just mark as applied to prevent re-running
-          game.playerIds.forEach(playerId => {
-            transaction.update(gameRef, {
-              [`answers.${currentAnswersKey}.${playerId}.scoreApplied`]: true,
-            });
-          });
-        }
-      }).catch(error => {
-        console.error("Error applying score:", error);
-      });
-    }
-
-  }, [game, gameRef, user, isHost, currentQuestion, showResults, firestore]);
+  // Sync selectedAnswer with the stored answer for the current question.
+  useEffect(() => {
+    if (!user) return;
+    const stored = answersForCurrentQuestion[user.uid]?.answer ?? null;
+    setSelectedAnswer(stored);
+  }, [answersForCurrentQuestion, user]);
 
   const handleLeaveGame = async () => {
-    if (!gameRef || !user || !game) {
-        router.replace('/');
-        return;
+    if (!firestore || !gameRef || !user || !game) {
+      router.replace('/');
+      return;
     }
-
+    if (isLeaving) return;
+    setIsLeaving(true);
     try {
-        if (game.status === 'waiting') {
-            if (isHost && game.playerIds.length === 1) {
-                await runTransaction(firestore, async t => t.delete(gameRef));
-            } else {
-                await runTransaction(firestore, async t => {
-                    const freshGame = (await t.get(gameRef)).data() as PvPGame;
-                    const newPlayerIds = freshGame.playerIds.filter(id => id !== user.uid);
-                    const newPlayers = { ...freshGame.players };
-                    delete newPlayers[user.uid];
-                    t.update(gameRef, { players: newPlayers, playerIds: newPlayerIds });
-                });
+      if (game.status === 'waiting') {
+        if (isHost && game.playerIds.length === 1) {
+          await runTransaction(firestore, async (transaction) => {
+            const freshDoc = await transaction.get(gameRef);
+            if (!freshDoc.exists()) return;
+            const fresh = freshDoc.data() as PvPGame;
+            if (fresh.playerIds[0] === user.uid && fresh.playerIds.length === 1 && fresh.status === 'waiting') {
+              transaction.delete(gameRef);
             }
-        } else if (game.status === 'ongoing') {
-            const opponentId = game.playerIds.find(id => id !== user.uid);
-            await updateDoc(gameRef, { status: 'finished', winner: opponentId, reason: 'abandoned' });
+          });
+        } else {
+          await runTransaction(firestore, async (transaction) => {
+            const freshDoc = await transaction.get(gameRef);
+            if (!freshDoc.exists()) return;
+            const fresh = { id: freshDoc.id, ...freshDoc.data() } as PvPGame;
+            if (fresh.status !== 'waiting' || !fresh.playerIds.includes(user.uid)) return;
+
+            if (fresh.playerIds[0] === user.uid) {
+              // Host leaves a two-player room: promote the other player.
+              const remainingId = fresh.playerIds.find((id) => id !== user.uid);
+              if (!remainingId) return;
+              const remaining = fresh.players[remainingId];
+              if (!remaining) return;
+              transaction.update(gameRef, {
+                playerIds: [remainingId],
+                players: { [remainingId]: remaining },
+              });
+            } else {
+              const remainingId = fresh.playerIds[0];
+              const remaining = fresh.players[remainingId];
+              if (!remaining) return;
+              transaction.update(gameRef, {
+                playerIds: [remainingId],
+                players: { [remainingId]: remaining },
+              });
+            }
+          });
         }
+      } else if (game.status === 'ongoing') {
+        const opponentId = game.playerIds.find((id) => id !== user.uid) ?? null;
+        await runTransaction(firestore, async (transaction) => {
+          const freshDoc = await transaction.get(gameRef);
+          if (!freshDoc.exists()) return;
+          const fresh = { id: freshDoc.id, ...freshDoc.data() } as PvPGame;
+          if (fresh.status !== 'ongoing' || !fresh.playerIds.includes(user.uid)) return;
+          transaction.update(gameRef, {
+            status: 'finished',
+            reason: 'abandoned',
+            winner: opponentId,
+          });
+        });
+      }
     } catch (error) {
-      console.error("Error leaving game:", error);
+      console.error('Error leaving game:', error);
+      toast({ title: 'Error al salir', description: errorMessage(error), variant: 'destructive' });
+    } finally {
+      setIsLeaving(false);
+      router.replace('/');
     }
-    router.replace('/');
   };
 
- const copyRoomId = () => {
-    if (roomIdRef.current) {
+  const copyRoomId = async () => {
+    if (!gameId) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(gameId);
+      } else if (roomIdRef.current) {
         const range = document.createRange();
         range.selectNodeContents(roomIdRef.current);
         const selection = window.getSelection();
         selection?.removeAllRanges();
         selection?.addRange(range);
-        try {
-            document.execCommand('copy');
-            toast({ title: "¡Copiado!", description: "Código de la sala copiado al portapapeles." });
-        } catch (err) {
-            toast({ title: "Error", description: "No se pudo copiar el código.", variant: "destructive" });
-        }
+        document.execCommand('copy');
         selection?.removeAllRanges();
+      }
+      setCopied(true);
+      toast({ title: '¡Copiado!', description: 'Código de la sala copiado al portapapeles.' });
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Error copying room id:', err);
+      toast({ title: 'Error', description: 'No se pudo copiar el código.', variant: 'destructive' });
     }
-  }
+  };
 
   if (!isReady || !game || !user || !me) {
     return <div className="flex h-screen w-full items-center justify-center"><Logo className="animate-pulse" /></div>;
   }
-  
+
   if (game.status === 'waiting') {
     return (
-        <div className="flex flex-col h-screen w-full items-center justify-center text-center p-4 bg-background">
-            <Logo className="mb-8" />
-            <h1 className="text-3xl font-bold font-headline mb-2">Sala de Espera</h1>
-            <p className="text-muted-foreground mb-6">Esperando a que se una un oponente...</p>
-            <div className="flex flex-col items-center gap-4 text-xl mb-8 w-full max-w-xs">
-                <div className="flex items-center justify-between w-full p-3 bg-card rounded-lg border">
-                    <div className="flex items-center gap-2">
-                        <User className="h-6 w-6 text-primary" />
-                        <span className="font-bold">{me.name}</span>
-                    </div>
-                    {isHost && <Shield className="h-6 w-6 text-yellow-500" title="Anfitrión"/>}
-                </div>
-                <div className="flex items-center justify-between w-full p-3 bg-card rounded-lg border">
-                    {opponent ? (
-                         <div className="flex items-center gap-2">
-                            <User className="h-6 w-6 text-primary" />
-                            <span className="font-bold">{opponent.name}</span>
-                         </div>
-                    ) : (
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                            <User className="h-6 w-6 animate-pulse" />
-                            <span>Buscando...</span>
-                        </div>
-                    )}
-                </div>
+      <div className="flex flex-col h-screen w-full items-center justify-center text-center p-4 bg-background">
+        <Logo className="mb-8" />
+        <h1 className="text-3xl font-bold font-headline mb-2">Sala de Espera</h1>
+        <p className="text-muted-foreground mb-6">
+          {isHost ? 'Esperando a que se una un oponente...' : 'Esperando a que el anfitrión inicie la partida...'}
+        </p>
+        <div className="flex flex-col items-center gap-4 text-xl mb-8 w-full max-w-xs">
+          <div className="flex items-center justify-between w-full p-3 bg-card rounded-lg border">
+            <div className="flex items-center gap-2 min-w-0">
+              <User className="h-6 w-6 text-primary shrink-0" aria-hidden="true" />
+              <span className="font-bold truncate">{me.name}</span>
             </div>
-
-             <div className="mb-8">
-                <p className="text-sm text-muted-foreground mb-2">Código de la sala:</p>
-                <div 
-                    onClick={copyRoomId}
-                    className="flex items-center gap-2 bg-card border rounded-lg px-4 py-2 font-mono text-2xl cursor-pointer hover:bg-secondary transition-colors"
-                >
-                    <span ref={roomIdRef}>{gameId}</span>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <Copy className="h-5 w-5" />
-                    </Button>
-                </div>
-            </div>
-
-            {isHost && opponent && (
-                <Button onClick={handleStartGame} disabled={isStartingGame} size="lg" className="h-14 text-xl">
-                    {isStartingGame ? <Loader className="animate-spin"/> : "¡Empezar Duelo!"}
-                </Button>
+            {isHost && (
+              <span title="Anfitrión" aria-label="Anfitrión">
+                <Shield className="h-6 w-6 text-yellow-500" aria-hidden="true" />
+              </span>
             )}
-
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="ghost" className="absolute bottom-6 text-muted-foreground">
-                    <XCircle className="mr-2 h-4 w-4" />
-                    Salir de la Sala
-                </Button>
-              </AlertDialogTrigger>
-               <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>¿Abandonar la partida?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                     Si abandonas, la sala se cerrará. ¿Estás seguro?
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleLeaveGame} className="bg-destructive hover:bg-destructive/90">Abandonar</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+          </div>
+          <div className="flex items-center justify-between w-full p-3 bg-card rounded-lg border">
+            {opponent ? (
+              <div className="flex items-center gap-2 min-w-0">
+                <User className="h-6 w-6 text-primary shrink-0" aria-hidden="true" />
+                <span className="font-bold truncate">{opponent.name}</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <User className="h-6 w-6 animate-pulse" aria-hidden="true" />
+                <span>Buscando...</span>
+              </div>
+            )}
+          </div>
         </div>
+
+        <div className="mb-8">
+          <p className="text-sm text-muted-foreground mb-2">Código de la sala:</p>
+          <div className="flex items-center gap-2 bg-card border rounded-lg px-4 py-2 font-mono text-2xl">
+            <span ref={roomIdRef}>{gameId}</span>
+            <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={copyRoomId} aria-label="Copiar código de la sala">
+              {copied ? <Check className="h-5 w-5 text-green-500" /> : <Copy className="h-5 w-5" />}
+            </Button>
+          </div>
+        </div>
+
+        {isHost && opponent && (
+          <Button type="button" onClick={handleStartGame} disabled={isStartingGame} size="lg" className="h-14 text-xl">
+            {isStartingGame ? <><Loader className="animate-spin mr-2" /> Iniciando...</> : '¡Empezar Duelo!'}
+          </Button>
+        )}
+
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button type="button" variant="ghost" className="absolute bottom-6 text-muted-foreground" disabled={isLeaving}>
+              <XCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+              Salir de la Sala
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>¿Abandonar la partida?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {isHost && game.playerIds.length === 2
+                  ? 'El otro jugador pasará a ser el anfitrión y se quedará en la sala.'
+                  : 'Si abandonas, la sala se cerrará. ¿Estás seguro?'}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction onClick={handleLeaveGame} disabled={isLeaving} className="bg-destructive hover:bg-destructive/90">Abandonar</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
     );
   }
 
   if (!opponent || !currentQuestion) {
-    return <div className="flex h-screen w-full items-center justify-center"><p>Sincronizando partida...</p></div>;
+    return (
+      <div className="flex h-screen w-full flex-col gap-3 items-center justify-center">
+        <Loader className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
+        <p>Sincronizando partida...</p>
+      </div>
+    );
   }
 
   const getButtonState = (option: string) => {
     if (!showResults) {
-      return (selectedAnswer === option) ? 'selected' : 'default';
+      return selectedAnswer === option ? 'selected' : 'default';
     }
-
-    // Show results state
     if (option === currentQuestion.correctAnswer) return 'correct';
     if (selectedAnswer === option && selectedAnswer !== currentQuestion.correctAnswer) return 'incorrect';
     return 'disabled';
-  }
+  };
 
   return (
     <div className="flex flex-col h-screen bg-background p-4 sm:p-6 md:p-8 font-body">
       <header className="grid grid-cols-3 items-center gap-4 mb-4">
-        <div className="flex items-center gap-2">
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                  <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive">
-                    <LogOut className="h-5 w-5"/>
-                  </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>¿Abandonar la partida?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Si abandonas, tu oponente ganará la partida inmediatamente. ¿Estás seguro?
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleLeaveGame} className="bg-destructive hover:bg-destructive/90">Abandonar</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-            <div className="text-left">
-                <p className="font-bold text-lg truncate">{me.name}</p>
-                <p className="text-2xl font-headline text-primary">{me.correctAnswers}</p>
-            </div>
+        <div className="flex items-center gap-2 min-w-0">
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button type="button" variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive shrink-0" aria-label="Abandonar la partida" disabled={isLeaving}>
+                <LogOut className="h-5 w-5" aria-hidden="true" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>¿Abandonar la partida?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Si abandonas, tu oponente ganará la partida inmediatamente. ¿Estás seguro?
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleLeaveGame} disabled={isLeaving} className="bg-destructive hover:bg-destructive/90">Abandonar</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+          <div className="text-left min-w-0">
+            <p className="font-bold text-lg truncate">{me.name}</p>
+            <p className="text-2xl font-headline text-primary">{me.correctAnswers}</p>
+          </div>
         </div>
         <div className="text-center">
-            <p className="text-sm text-muted-foreground">Ronda {game.currentRound}/{game.rounds.length}</p>
-            <p className="text-lg font-bold">{`${timeLeft}s`}</p>
+          <p className="text-sm text-muted-foreground">Ronda {game.currentRound}/{game.rounds.length}</p>
+          <p className="text-lg font-bold">{`${timeLeft}s`}</p>
         </div>
-        <div className="text-right">
+        <div className="text-right min-w-0">
           <p className="font-bold text-lg truncate">{opponent.name}</p>
           <p className="text-2xl font-headline text-primary">{opponent.correctAnswers}</p>
         </div>
       </header>
-       <div className="grid grid-cols-3 items-center gap-4 mb-4 h-6">
-            <div className="flex justify-start">
-              {showResults && iHaveAnswered && (myAnswerIsCorrect ? <CheckCircle className="h-6 w-6 text-green-500" /> : <XCircle className="h-6 w-6 text-destructive" />)}
-            </div>
-           <div></div>
-           <div className="flex justify-end">
-             {showResults && answersForCurrentQuestion[opponent.id] && (answersForCurrentQuestion[opponent.id].answer === currentQuestion.correctAnswer ? <CheckCircle className="h-6 w-6 text-green-500" /> : <XCircle className="h-6 w-6 text-destructive" />)}
-           </div>
-       </div>
+      <div className="grid grid-cols-3 items-center gap-4 mb-4 h-6">
+        <div className="flex justify-start">
+          {showResults && iHaveAnswered && (myAnswerIsCorrect
+            ? <CheckCircle className="h-6 w-6 text-green-500" aria-label="Respuesta correcta" />
+            : <XCircle className="h-6 w-6 text-destructive" aria-label="Respuesta incorrecta" />)}
+        </div>
+        <div></div>
+        <div className="flex justify-end">
+          {showResults && answersForCurrentQuestion[opponent.id] && (answersForCurrentQuestion[opponent.id].answer === currentQuestion.correctAnswer
+            ? <CheckCircle className="h-6 w-6 text-green-500" aria-label="El oponente respondió correctamente" />
+            : <XCircle className="h-6 w-6 text-destructive" aria-label="El oponente respondió incorrectamente" />)}
+        </div>
+      </div>
 
       <div className="mb-6">
         <Progress value={(timeLeft / QUESTION_TIME) * 100} className="h-3" />
@@ -539,13 +721,15 @@ export default function PvPGamePage() {
           {currentQuestion.options.map((option) => {
             const buttonState = getButtonState(option);
             const isMyAnswer = selectedAnswer === option;
-            const isOpponentAnswer = opponent.id && showResults && answersForCurrentQuestion[opponent.id]?.answer === option;
+            const isOpponentAnswer = !!opponent.id && showResults && answersForCurrentQuestion[opponent.id]?.answer === option;
 
             return (
               <Button
+                type="button"
                 key={option}
                 onClick={() => handleAnswer(option)}
-                disabled={iHaveAnswered}
+                disabled={iHaveAnswered || showResults}
+                aria-pressed={isMyAnswer}
                 className={cn(
                   'h-auto min-h-[4rem] text-base whitespace-normal text-wrap justify-start p-4 text-left transition-all duration-300 relative',
                   {
@@ -558,17 +742,19 @@ export default function PvPGamePage() {
                 )}
               >
                 <div className="flex items-center w-full">
-                    <div className="mr-4">
-                        {(buttonState === 'correct') && <CheckCircle />}
-                        {(buttonState === 'incorrect') && <XCircle/>}
-                        {(buttonState === 'disabled' || buttonState === 'default' || buttonState === 'selected') && <HelpCircle className="opacity-50"/>}
-                    </div>
-                    <span className={cn("flex-grow", { "text-white": buttonState === 'correct' || buttonState === 'incorrect'})}>
-                      {option}
-                    </span>
+                  <div className="mr-4">
+                    {(buttonState === 'correct') && <CheckCircle aria-hidden="true" />}
+                    {(buttonState === 'incorrect') && <XCircle aria-hidden="true" />}
+                    {(buttonState === 'disabled' || buttonState === 'default' || buttonState === 'selected') && <HelpCircle className="opacity-50" aria-hidden="true" />}
+                  </div>
+                  <span className={cn("flex-grow", { "text-white": buttonState === 'correct' || buttonState === 'incorrect' })}>
+                    {option}
+                  </span>
                 </div>
                 {isOpponentAnswer && !isMyAnswer && (
-                  <User className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" title={opponent.name} />
+                  <span title={opponent.name} aria-label={`${opponent.name} eligió esta opción`} className="absolute right-4 top-1/2 -translate-y-1/2">
+                    <User className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                  </span>
                 )}
               </Button>
             );
@@ -579,4 +765,12 @@ export default function PvPGamePage() {
   );
 }
 
-    
+function computeWinner(game: PvPGame): string | undefined {
+  const [a, b] = game.playerIds;
+  if (!a || !b) return a;
+  const scoreA = game.players[a]?.correctAnswers ?? 0;
+  const scoreB = game.players[b]?.correctAnswers ?? 0;
+  if (scoreA > scoreB) return a;
+  if (scoreB > scoreA) return b;
+  return undefined;
+}

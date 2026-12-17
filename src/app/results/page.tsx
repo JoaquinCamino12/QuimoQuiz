@@ -3,41 +3,63 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Award, Check, Repeat, Settings, Star, TrendingUp, X } from 'lucide-react';
+import { Bar, BarChart, XAxis, YAxis, Tooltip } from 'recharts';
+import { Award, Check, Home, Repeat, Star, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import type { QuizResults } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
+
+function parseResults(raw: string | null): QuizResults | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<QuizResults>;
+    if (
+      typeof parsed.score !== 'number' ||
+      typeof parsed.correctAnswers !== 'number' ||
+      typeof parsed.wrongAnswers !== 'number' ||
+      typeof parsed.totalQuestions !== 'number' ||
+      typeof parsed.highestStreak !== 'number' ||
+      !Array.isArray(parsed.questions) ||
+      !Array.isArray(parsed.userAnswers) ||
+      typeof parsed.category !== 'string' ||
+      typeof parsed.mode !== 'string'
+    ) {
+      return null;
+    }
+    return parsed as QuizResults;
+  } catch {
+    return null;
+  }
+}
 
 export default function ResultsPage() {
   const router = useRouter();
   const [results, setResults] = useState<QuizResults | null>(null);
-  const [highScore, setHighScore] = useState(0);
+  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    const resultsData = sessionStorage.getItem('quizResults');
-    if (resultsData) {
-      const parsedResults: QuizResults = JSON.parse(resultsData);
-      setResults(parsedResults);
-      const storedHighScore = localStorage.getItem(`highScore_${parsedResults.category}_${parsedResults.mode}`);
-      if (storedHighScore) {
-        setHighScore(parseInt(storedHighScore, 10));
-      }
+    const parsed = parseResults(sessionStorage.getItem('quizResults'));
+    if (parsed) {
+      setResults(parsed);
     } else {
       router.replace('/');
     }
+    setChecked(true);
   }, [router]);
 
   if (!results) {
-    return <div className="flex h-screen w-full items-center justify-center">Cargando resultados...</div>;
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        {checked ? 'No hay resultados de la partida.' : 'Cargando resultados...'}
+      </div>
+    );
   }
-  
-  const isNewHighScore = results.score > 0 && results.score >= highScore;
+
+  const isNewHighScore = results.isNewRecord === true;
+  const highScore = results.highScore ?? results.score;
 
   const chartData = [
     { name: 'Resultados', correctas: results.correctAnswers, incorrectas: results.wrongAnswers },
@@ -52,12 +74,12 @@ export default function ResultsPage() {
       <Card className="w-full max-w-2xl animate-bounce-in shadow-2xl bg-card/80 backdrop-blur-sm">
         <CardHeader className="text-center p-6">
           {isNewHighScore ? (
-             <div className="mx-auto mb-2 text-yellow-400"><Award className="h-16 w-16" /></div>
+            <div className="mx-auto mb-2 text-yellow-400"><Award className="h-16 w-16" /></div>
           ) : (
             <div className="mx-auto mb-2 text-primary"><Star className="h-16 w-16" /></div>
           )}
           <CardTitle className="text-3xl font-bold font-headline">
-            {isNewHighScore ? "¡Nuevo Récord!" : "¡Juego Terminado!"}
+            {isNewHighScore ? '¡Nuevo Récord!' : '¡Juego Terminado!'}
           </CardTitle>
           <CardDescription>Aquí está tu resumen de la partida.</CardDescription>
         </CardHeader>
@@ -82,10 +104,10 @@ export default function ResultsPage() {
               <p className="text-sm text-muted-foreground">Mejor Racha</p>
             </div>
           </div>
-          
+
           <div className="mb-6">
             <ChartContainer config={chartConfig} className="mx-auto aspect-auto h-[50px] w-full">
-              <BarChart accessibilityLayer data={chartData} layout="vertical" margin={{left: 0, right: 0, top: 0, bottom: 0}}>
+              <BarChart accessibilityLayer data={chartData} layout="vertical" margin={{ left: 0, right: 0, top: 0, bottom: 0 }}>
                 <XAxis type="number" hide />
                 <YAxis type="category" dataKey="name" hide />
                 <Tooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
@@ -95,24 +117,69 @@ export default function ResultsPage() {
             </ChartContainer>
           </div>
 
+          {results.questions.length > 0 && (
+            <section className="mb-6" aria-labelledby="review-title">
+              <h2 id="review-title" className="mb-3 text-lg font-semibold font-headline">
+                Revisión de respuestas
+              </h2>
+              <ol className="space-y-3">
+                {results.questions.map((question, index) => {
+                  const userAnswer = results.userAnswers[index] ?? null;
+                  const isCorrect = userAnswer !== null && userAnswer === question.correctAnswer;
+                  const isUnanswered = userAnswer === null;
+                  return (
+                    <li key={`${question.id}-${index}`} className="rounded-lg border bg-card p-4">
+                      <div className="flex items-start gap-3">
+                        <span
+                          className={cn(
+                            'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white',
+                            isCorrect ? 'bg-green-500' : 'bg-destructive'
+                          )}
+                          aria-hidden="true"
+                        >
+                          {isCorrect ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium">
+                            {index + 1}. {question.questionText}
+                          </p>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            Tu respuesta:{' '}
+                            <span className={cn('font-semibold', isCorrect ? 'text-green-600 dark:text-green-400' : 'text-destructive')}>
+                              {isUnanswered ? 'Sin respuesta (tiempo agotado)' : userAnswer}
+                            </span>
+                          </p>
+                          {!isCorrect && (
+                            <p className="text-sm text-muted-foreground">
+                              Respuesta correcta:{' '}
+                              <span className="font-semibold text-green-600 dark:text-green-400">{question.correctAnswer}</span>
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
-            <Link href="/" passHref>
-              <Button variant="outline" size="lg" className="w-full h-14 text-base">
-                <Settings className="mr-2 h-5 w-5" />
-                Jugar de Nuevo
-              </Button>
-            </Link>
-            <Link href={`/quiz?category=${results.category}&mode=${results.mode}`} passHref>
-              <Button size="lg" className="w-full h-14 text-base bg-accent hover:bg-accent/90 text-accent-foreground">
+            <Button asChild variant="outline" size="lg" className="w-full h-14 text-base">
+              <Link href="/">
+                <Home className="mr-2 h-5 w-5" />
+                Volver al Menú
+              </Link>
+            </Button>
+            <Button asChild size="lg" className="w-full h-14 text-base bg-accent hover:bg-accent/90 text-accent-foreground">
+              <Link href={`/quiz?category=${encodeURIComponent(results.category)}&mode=${encodeURIComponent(results.mode)}`}>
                 <Repeat className="mr-2 h-5 w-5" />
                 Reintentar
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         </CardContent>
       </Card>
     </main>
   );
 }
-
-    

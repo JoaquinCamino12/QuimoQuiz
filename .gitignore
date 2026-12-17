@@ -31,6 +31,10 @@ yarn-error.log*
 # Firebase
 # Ignore the service account key file to keep it private
 scripts/service-account.json
+.firebase/
+
+# Local npm cache used for offline installs
+.npm-cache/
 
 # IDEs and editors
 /.idea
